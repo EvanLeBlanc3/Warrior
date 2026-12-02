@@ -1,6 +1,6 @@
 /* Warrior service worker: works offline, and picks up new versions as soon as you are online */
-const CACHE = 'warrior-v3-4';
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/util.js', 'js/data.js', 'js/audio.js', 'js/sprite.js', 'js/scene.js', 'js/scene2.js', 'js/scene3.js', 'js/game.js', 'js/anim.js', 'js/minigames.js', 'js/ui.js', 'js/layout.js', 'js/bard.js', 'js/enemies.js', 'js/energyfix.js', 'js/games2.js', 'js/journal.js', 'js/statbox.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'warrior-v3-5';
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/util.js', 'js/data.js', 'js/audio.js', 'js/sprite.js', 'js/scene.js', 'js/scene2.js', 'js/scene3.js', 'js/game.js', 'js/anim.js', 'js/minigames.js', 'js/ui.js', 'js/layout.js', 'js/bard.js', 'js/enemies.js', 'js/energyfix.js', 'js/games2.js', 'js/journal.js', 'js/statbox.js', 'js/sleepy.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
