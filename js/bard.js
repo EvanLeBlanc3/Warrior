@@ -98,7 +98,7 @@
 
     if (tier === 0) {
       /* a hatchling: a handful of random notes, some off-key, wobbly timing */
-      const n = W.rint(4, 7); let t = 0;
+      const n = W.rint(6, 10); let t = 0;
       for (let i = 0; i < n; i++) {
         const d = pick([.5, 1, 1, 1.5]); let m = deg2m(W.rint(0, N + 2));
         if (chance(.3)) m += pick([-1, 1, 6, -5]);
@@ -110,19 +110,21 @@
       let t = 0;
       if (chance(.5)) {
         const motif = [0, pick([1, 2]), pick([0, 2, 1])], step = pick([1, 2]);
-        for (let r = 0; r < 3; r++) motif.forEach((d, i) => { add(t, .9, deg2m(d + r * step), .75 + (i === 0 ? .15 : 0)); t += 1; });
+        for (let r = 0; r < 4; r++) motif.forEach((d, i) => { add(t, .9, deg2m(d + (r < 3 ? r : 1) * step), .75 + (i === 0 ? .15 : 0)); t += 1; });
         add(t, 1.8, deg2m(0), .8); t += 2;
       } else {
-        const top = W.rint(3, 5);
-        for (let d = 0; d <= top; d++) { add(t, .45, deg2m(d), .7); t += .5; }
-        for (let d = top - 1; d >= 0; d--) { add(t, .45, deg2m(d), .7); t += .5; }
+        /* two runs: up and back down, then a bigger one */
+        [W.rint(2, 4), W.rint(4, 6)].forEach(top => {
+          for (let d = 0; d <= top; d++) { add(t, .45, deg2m(d), .7); t += .5; }
+          for (let d = top - 1; d >= 0; d--) { add(t, .45, deg2m(d), .7); t += .5; }
+        });
         add(t, 1.6, deg2m(0), .85); t += 2;
       }
       beats = t;
     } else {
       /* real melodies over a chord progression */
       const prog = pick(minor ? PROG_MIN : PROG_MAJ), sevenScale = SCALES[mode] || SCALES.major;
-      const form = tier === 2 ? ['A'] : tier === 3 ? ['A', 'B'] : ['I', 'A', 'B', 'A'];
+      const form = tier === 2 ? ['A', 'E'] : tier === 3 ? ['A', 'B', 'A'] : ['I', 'A', 'A', 'B', 'A'];
       const chordTones = bar => { const r = prog[bar % prog.length]; return [r, r + 2, r + 4]; }; /* in scale degrees of the 7-note scale */
       const deg7 = d => { const o = Math.floor(d / 7), i = ((d % 7) + 7) % 7; return root + o * 12 + sevenScale[i]; };
       const phrases = {};
@@ -150,9 +152,10 @@
       let bar = 0;
       const pushPhrase = (ph, startBar, transp, dyn) => ph.forEach(n => add((startBar * 4) + n.t, n.d * (tier >= 4 ? .92 : .85), deg7(n.deg + (transp || 0)), (n.strong ? .85 : .7) * (dyn || 1)));
       const resolve = ph => ph.map((n, i, a) => i === a.length - 1 ? Object.assign({}, n, { deg: 0, d: Math.max(2, n.d) }) : n);
-      /* tier 2: one 4-bar phrase. tier 3: A then B (8 bars). tier 4: intro, A, B, A (13 bars) */
+      /* tier 2: a 4-bar phrase plus a 2-bar ending (6 bars). tier 3: A, B, A (12 bars). tier 4: intro, A, A, B, A (17 bars) */
       phrases.A = makePhrase(4, 0, form.length === 1);
-      if (form.includes('B')) phrases.B = makePhrase(4, 4, tier === 3);
+      if (form.includes('B')) phrases.B = makePhrase(4, 4, false);
+      if (form.includes('E')) phrases.E = makePhrase(2, 4, true);
       let aCount = form.filter(f => f === 'A').length, aSeen = 0;
       form.forEach((sec, si) => {
         if (sec === 'I') { for (let k = 0; k < 8; k++) add(k * .5, .4, deg7(k), .55 + k * .04); bar += 1; return; }
@@ -160,7 +163,7 @@
         if (sec === 'A') { aSeen++; if (aSeen === aCount && aCount > 1) ph = resolve(ph); }
         const dyn = tier >= 4 ? (sec === 'B' ? 1.1 : aSeen === 1 ? .85 : 1) : 1;
         pushPhrase(ph, bar, 0, dyn);
-        bar += 4;
+        bar += sec === 'E' ? 2 : 4;
       });
       beats = bar * 4;
       /* harmony: bass on each bar (all tiers 2+), chords for string/bell instruments from tier 3 */
@@ -189,11 +192,11 @@
     const notes = [], add = (t, d, m, v, x) => notes.push({ t, d, m, v, x });
     let beats;
     if (tier === 0) {
-      let t = 0; const n = W.rint(4, 8);
+      let t = 0; const n = W.rint(6, 11);
       for (let i = 0; i < n; i++) { add(t, .3, 0, rnd(.4, 1), pick(['tom', 'tom', 'kick', 'snare'])); t += pick([.5, .75, 1, 1.25]); }
       beats = t;
     } else {
-      const bars = tier === 1 ? 2 : tier === 2 ? 4 : tier === 3 ? 6 : 10;
+      const bars = tier === 1 ? 3 : tier === 2 ? 5 : tier === 3 ? 8 : 13;
       for (let b = 0; b < bars; b++) {
         const fill = (b % 4 === 3 && tier >= 2) || b === bars - 1;
         for (let s = 0; s < 8; s++) {
