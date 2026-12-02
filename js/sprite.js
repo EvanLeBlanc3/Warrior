@@ -301,7 +301,8 @@ function paint(L, M, dna, o) {
   const both = (x, y, w, h, c) => { R(x, y, w, h, c); R(-x - w, y, w, h, c); };
   const RS = (side, u, y, w, h, c) => R(side > 0 ? bw / 2 + u : -(bw / 2 + u) - w, y, w, h, c);
   const { fl, fp, ell } = mkTools(R);
-  if (o.lying) { L.translate(cx - 14, fy - 5); L.rotate(Math.PI / 2); cx = 0; fy = 0; }
+  /* lying down: line the head up with the pillow (right end of the bedroll), whatever size the Warrior is */
+  if (o.lying) { const tot = LH + bodyH + headH - 2, fx = cx + 10 + Math.round(headH / 2) - tot; W.lyingFeetX = fx; L.translate(fx, fy - 5); L.rotate(Math.PI / 2); cx = 0; fy = 0; }
 
   /* aura + wings go on the main canvas, behind the character */
   if (o.glow || dna.aura) {

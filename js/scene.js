@@ -544,10 +544,13 @@ W.drawMess = function (ctx, x, y, t, i) {
   if (Math.floor(t / 600 + i) % 3 === 0) { ctx.fillStyle = '#9ad45a'; ctx.fillRect(x + 4, y - 5 - (Math.floor(t / 200) % 2), 1, 2); }
   ctx.restore();
 };
-W.drawBedroll = function (ctx, x, y) {
+W.drawBedroll = function (ctx, x, y, feetX) {
+  /* pillow always at the right end (x+8..x+17); the mattress stretches left far enough to fit the Warrior's feet */
+  const L = Math.min(x - 17, Math.round(feetX != null ? feetX : (W.lyingFeetX != null && Math.abs(W.lyingFeetX - x) < 60 ? W.lyingFeetX : x - 17)) - 3), w = x + 17 - L;
   ctx.save(); ctx.scale(2, 2);
-  ctx.fillStyle = '#2f2448'; ctx.fillRect(x - 17, y + 2, 34, 1); ctx.fillStyle = '#4a3a6a'; ctx.fillRect(x - 17, y - 2, 34, 4); ctx.fillStyle = '#6a58a0'; ctx.fillRect(x - 17, y - 3, 34, 2); ctx.fillStyle = '#8a78c0'; ctx.fillRect(x - 17, y - 3, 34, .5); ctx.fillStyle = '#e8e0f0'; ctx.fillRect(x + 8, y - 5, 9, 3); ctx.fillStyle = '#fff'; ctx.fillRect(x + 8, y - 5, 9, .5);
-  ctx.fillStyle = '#5a4a88'; for (let i = 0; i < 30; i += 4) ctx.fillRect(x - 16 + i, y - 2, 1, 3);
+  ctx.fillStyle = '#2f2448'; ctx.fillRect(L, y + 2, w, 1); ctx.fillStyle = '#4a3a6a'; ctx.fillRect(L, y - 2, w, 4); ctx.fillStyle = '#6a58a0'; ctx.fillRect(L, y - 3, w, 2); ctx.fillStyle = '#8a78c0'; ctx.fillRect(L, y - 3, w, .5);
+  ctx.fillStyle = '#5a4a88'; for (let i = 1; i < w - 14; i += 4) ctx.fillRect(L + i, y - 2, 1, 3);
+  ctx.fillStyle = '#c8c0dc'; ctx.fillRect(x + 8, y - 5, 9, 3); ctx.fillStyle = '#e8e0f0'; ctx.fillRect(x + 8, y - 5, 9, 2.5); ctx.fillStyle = '#fff'; ctx.fillRect(x + 8, y - 5, 9, .5);
   ctx.restore();
 };
 
