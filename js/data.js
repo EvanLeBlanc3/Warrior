@@ -416,6 +416,62 @@ W.SAY = {
   p_radiant: ['Is it me or is it extra sunny today?', 'Smile! It is contagious!', 'I brought sparkles. Want some?']
 };
 
+/* ---------- More things to say (v3.3): extra lines for every feeling, new moods, and mood + weather combos ---------- */
+(function () {
+  const MORE = {
+    hungry: ['I just ate a pebble by accident. Still hungry.', 'My stomach is writing a strongly worded letter.', 'Is that a sandwich? No. It is a rock. Sad.', 'I would trade my sword for a muffin. Do not tell my sword.', 'Grrrowl. That was my belly, not a monster.', 'Feed me and I will slay ANYTHING. After a nap.'],
+    thirsty: ['My throat is drier than an old scroll.', 'I licked a dewdrop. It was not enough.', 'Hydration check: failed.', 'If I were a plant I would be crunchy right now.', 'Water. Wet. Please.'],
+    bored: ['I have named every cloud. Twice.', 'Can we do a quest? A tiny one?', 'I tried fighting my shadow. It copied all my moves.', 'Boredom level: watching paint dry on a shield.', 'Play with me or I will start doing interpretive dance.', 'I am so bored I alphabetized my snacks.'],
+    tired: ['My sword weighs a thousand pounds now.', 'Just resting my eyes. Heroically.', 'Zzz… huh? I was awake. Totally.', 'Battery at 1%. Please plug in a bed.', 'If a dragon shows up, tell it to come back tomorrow.'],
+    dirty: ['A fly is following me. It has friends now.', 'I smell like a swamp that gave up.', 'There is mud in places mud should not be.', 'Bath? Bath. BATH.', 'Even the slimes think I need a wash.'],
+    sad: ['Today feels heavy, like wet armor.', 'Can you sit with me for a bit?', 'I am okay. Mostly. Kind of. Not really.', 'Even my cape looks droopy today.', 'A hug would fix about 80% of this.', 'I tried to be brave today. It was hard.'],
+    sick: ['Achoo! Sorry. That one had a sword in it.', 'My nose is a waterfall.', 'Everything tastes like old socks.', 'Am I green? I feel green.', 'Please tell the bards I fought bravely against these germs.'],
+    injured: ['I am walking like a crab. A brave crab.', 'Bandages are just armor for your feelings.', 'Ouch. That spot. Yes, that one.', 'I will heal. Probably. With snacks.'],
+    happy: ['I feel like a sunbeam with a sword!', 'Everything is awesome and I am awesome in it.', 'Today I could high-five a dragon.', 'My heart is doing a little jig.', 'You are the best adventure buddy ever!', 'I am so happy my boots are happy.'],
+    ecstatic: ['BEST DAY IN THE HISTORY OF DAYS!', 'I could lift a castle right now. Maybe two.', 'I am glowing. Am I glowing? I feel glowing.', 'Somebody write a song about this moment!', 'I am so happy I might explode into confetti.', 'Everything is perfect. Even the slimes look cute.'],
+    content: ['Not bad. Not bad at all.', 'A calm, steady kind of day.', 'I am cozy and that is enough.', 'Just vibing. Warrior style.', 'All quiet on the warrior front.', 'Life is pretty okay, friend.'],
+    meh: ['Eh. It is a day.', 'I am fine. Just… fine.', 'Feeling kind of beige today.', 'Could be better. Could be worse. Could be lunch.', 'My enthusiasm is on a coffee break.'],
+    angry: ['Hmph! Everything is annoying today.', 'Do NOT talk to me before snacks.', 'I am counting to ten. I am at four. It is not working.', 'Who put this rock here?! I will fight it.', 'Grr. Grr I say!', 'I am not grumpy. I am "strategically irritated".'],
+    cold: ['My teeth are playing drums.', 'I would hug a campfire if it let me.', 'Cold cold cold cold cold.', 'I can not feel my toes. Are they still there?', 'Brr. Even my sword wants a scarf.'],
+    bold: ['Point me at the scariest thing. I will wave at it. Bravely.', 'Danger is my middle name. My first name is also Danger.', 'No fear. Only snacks and courage.'],
+    timid: ['I am brave on the inside. Very far inside.', 'Did the bushes just move? Please say no.', 'I will be right behind you. Way behind.'],
+    fiery: ['I am a volcano of determination!', 'Something is about to get bonked.', 'My temper has a temper.'],
+    calm: ['Like a quiet lake on a still morning.', 'Breathe. The sword can wait.', 'Calm is my superpower.'],
+    hyper: ['Race you to that tree! And back! And again!', 'I had ONE berry and now I can see sounds.', 'Let us do everything. Right now. All of it.'],
+    lazy: ['Walking is just falling with extra steps.', 'I am conserving energy for something important. Probably napping.', 'Carry me? Please?'],
+    affectionate: ['You make every day a good quest.', 'I made you a flower crown. It is mostly weeds. With love.', 'Best. Friend. Ever.'],
+    aloof: ['I suppose you are… acceptable company.', 'Hmph. Fine. You can stay.', 'I do not need help. (Maybe a little.)'],
+    curious: ['What happens if I lick the moon? Asking for science.', 'This leaf has seven sides! Wait, no, five.', 'Where do clouds go at night?'],
+    stoic: ['The mountain does not complain. Neither do I.', 'Noted.', '…Yes.'],
+    sun: ['The sun says hi. I said hi back.', 'Warm armor, warm heart.', 'Squinting heroically into the sunshine.'],
+    hot: ['I am basically a toasted marshmallow.', 'Sweating in places armor does not cover.', 'Is the ground lava? It feels like lava.'],
+    cold_w: [],
+    rain: ['The puddles are calling my name!', 'Wet socks: the true enemy.', 'Pitter patter, let us get at her! Wait, that is not right.'],
+    snow: ['I made a snow angel. It looks like a snow potato.', 'Snowball fight! You are on!', 'Look, my footprints are following me!'],
+    storm: ['The sky is VERY upset about something.', 'I am not scared. My knees are just dancing.', 'Thunder? More like BLUNDER. …Please make it stop.'],
+    fog: ['Fog is just a cloud that got lost.', 'Hello? Is anyone there? Hello, tree.', 'Perfect weather for sneaking.'],
+    night: ['The moon is my night light.', 'Shh. The world is sleeping.', 'I see a star that looks like a sword!'],
+    cloudy: ['Clouds are just sky pillows.', 'Grey skies, but my sword is still shiny.', 'The sun is playing hide and seek.'],
+    /* mood + weather together */
+    rain_sad: ['The rain matches my mood today.', 'Even the sky is crying with me.', 'Rainy day blues…'],
+    rain_happy: ['Puddle stomp party! Who is in?', 'Singing in the rain! Badly, but happily!'],
+    snow_sad: ['The snow is pretty, but I feel kind of chilly inside.', 'I tried to build a snowman. It looked lonely.'],
+    snow_happy: ['SNOW DAY! Best present ever!', 'I am a happy little snowflake with a sword!'],
+    storm_sad: ['Stormy outside, stormy inside.', 'Can we hide under a blanket until this passes?'],
+    storm_happy: ['Lightning! Nature is doing fireworks for me!', 'Even the thunder cannot ruin my good mood!'],
+    sun_sad: ['The sun is out, but I am still a bit cloudy.', 'Sunshine helps. A little.'],
+    sun_happy: ['Sun is out and so is my smile!', 'Perfect day to be a hero!'],
+    night_sad: ['The night feels extra long tonight.', 'Can you leave a light on for me?'],
+    night_happy: ['The stars are winking at me!', 'Best night ever. Even the owls agree.'],
+    hot_sad: ['Too hot and too blue. Ugh.', 'I am melting and moping.'],
+    hot_happy: ['Hot day, cool warrior.', 'Beach day! Wait, is there a beach? Imagine a beach!'],
+    cold_sad: ['Cold and grumpy, like a frozen goblin.', 'I need cocoa and a cuddle.'],
+    cold_happy: ['Crisp air, happy heart!', 'Cold is just nature saying "wear a cape".'],
+    fog_sad: ['I feel as foggy as the weather.', 'Lost in the fog. And in my feelings.'],
+    fog_happy: ['Mysterious fog! Adventure awaits!', 'I am a sneaky fog ninja now!']
+  };
+  Object.keys(MORE).forEach(k => { if (!MORE[k].length) return; W.SAY[k] = (W.SAY[k] || []).concat(MORE[k]); });
+})();
 /* ---------- Ambient random events ---------- */
 W.AMBIENT = [
   { id: 'coin', say: 'Found a shiny coin on the ground!', fx: { coins: 1, happiness: 2 }, anim: 'cheer', w: 10, em: '🪙' },

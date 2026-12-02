@@ -180,19 +180,27 @@
   };
   A.sayContext = function (G, env) {
     const mood = W.moodOf(G), S = G.stats, P = G.pers; const L = W.SAY;
-    if (['hungry', 'thirsty', 'tired', 'dirty', 'sad', 'sick', 'injured', 'bored'].includes(mood.key)) return W.pick(L[mood.key]);
-    if (S.hunger < 28) return W.pick(L.hungry); if (S.thirst < 28) return W.pick(L.thirsty); if (S.fun < 30) return W.pick(L.bored);
+    const pk = k => (L[k] && L[k].length ? W.pick(L[k]) : null);
+    /* urgent needs always win */
+    if (['hungry', 'thirsty', 'tired', 'dirty', 'sick', 'injured'].includes(mood.key)) return pk(mood.key);
+    if (S.hunger < 28) return pk('hungry'); if (S.thirst < 28) return pk('thirsty');
+    /* weather key for this moment */
+    const wk = env.kind === 'storm' ? 'storm' : env.kind === 'rain' ? 'rain' : env.kind === 'snow' ? 'snow' : env.kind === 'fog' ? 'fog'
+      : env.hot ? 'hot' : env.cold ? 'cold' : env.night ? 'night' : env.kind === 'cloudy' ? 'cloudy' : 'sun';
+    const glum = ['sad', 'bored', 'angry', 'meh', 'cold'].includes(mood.key) || S.sadness > 55, cheery = ['ecstatic', 'happy'].includes(mood.key);
     const r = Math.random();
-    if (r < .3) {
-      if (env.kind === 'storm') return W.pick(L.storm); if (env.kind === 'rain') return W.pick(L.rain); if (env.kind === 'snow') return W.pick(L.snow); if (env.kind === 'fog') return W.pick(L.fog);
-      if (env.hot) return W.pick(L.hot); if (env.cold) return W.pick(L.cold); if (env.night) return W.pick(L.night); if (env.kind === 'clear') return W.pick(L.sun);
-    }
-    if (r < .5 && G.path && L['p_' + G.path]) return W.pick(L['p_' + G.path]);
-    if (r < .75) { const ks = W.AXIS_KEYS.map(k => ({ k, v: P[k] })).filter(o => Math.abs(o.v) > 25); if (ks.length) { const o = W.pick(ks); const nm = { bravery: ['timid', 'bold'], temper: ['calm', 'fiery'], vigor: ['lazy', 'hyper'], warmth: ['aloof', 'affectionate'], curiosity: ['stoic', 'curious'] }[o.k][o.v > 0 ? 1 : 0]; return W.pick(L[nm]); } }
-    if (S.happiness > 70) return W.pick(L.happy);
-    return null;
+    /* feelings + weather together */
+    if (r < .2 && (glum || cheery)) { const l = pk(wk + (glum ? '_sad' : '_happy')); if (l) return l; }
+    /* weather reactions (kept from before) */
+    if (r < .42) { const l = pk(wk); if (l) return l; }
+    /* how they feel right now */
+    if (r < .72) { const l = pk(mood.key); if (l) return l; }
+    if (S.fun < 30) return pk('bored');
+    if (r < .84 && G.path && L['p_' + G.path]) return pk('p_' + G.path);
+    { const ks = W.AXIS_KEYS.map(k => ({ k, v: P[k] })).filter(o => Math.abs(o.v) > 25); if (ks.length) { const o = W.pick(ks); const nm = { bravery: ['timid', 'bold'], temper: ['calm', 'fiery'], vigor: ['lazy', 'hyper'], warmth: ['aloof', 'affectionate'], curiosity: ['stoic', 'curious'] }[o.k][o.v > 0 ? 1 : 0]; return pk(nm); } }
+    if (S.happiness > 70) return pk('happy');
+    return pk(mood.key) || pk('content');
   };
-
   A.update = function (now, G, env) {
     const dt = Math.min(100, now - (A.last || now)); A.last = now;
     if (!A.t0) A.t0 = now;
@@ -205,7 +213,7 @@
       let next = A.queue.shift();
       if (!next) next = A.pickNext(G, env, now);
       A.start(next[0], next[1], next[2], now);
-      if (!G.sleeping && !G.ko && now - A.lastSay > 22000 && Math.random() < .3) { const s = A.sayContext(G, env); if (s) { A.lastSay = now; W.bus.emit('say', s); } }
+      if (!G.sleeping && !G.ko && A.act !== 'music' && !(W.Enemies && W.Enemies.busy()) && now - A.lastSay > 20000 && Math.random() < .34) { const s = A.sayContext(G, env); if (s) { A.lastSay = now; W.bus.emit('say', s); } }
     }
     const tt = now - A.t0, fn = ACTS[A.act] || ACTS.idle;
     const p = fn(tt, G) || {};

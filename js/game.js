@@ -16,12 +16,12 @@ W.defaultState = function () {
     pers: { bravery: 0, temper: 0, vigor: 0, warmth: 0, curiosity: 0 },
     path: null, traits: [], build: 0, recentGrowth: [],
     streaks: { pos: 0, neg: 0, bestPos: 0, bestNeg: 0, checkin: 1, bestCheckin: 1, lastDay: '' },
-    totals: { good: 0, bad: 0, fed: 0, drank: 0, played: 0, won: 0, trained: 0, cleaned: 0, pets: 0, heals: 0, sleeps: 0, pokes: 0, games: {}, gameWins: {}, perfects: 0, wx: [], scenes: [], foods: [], drinks: [], goodCats: [], badCats: [], epic: 0, spent: 0, revived: 0, pathSwitch: 0, exports: 0, mushrooms: 0, frameChanged: 0, nightFeeds: 0, early: 0, perfectDay: 0, songs: 0 },
+    totals: { good: 0, bad: 0, fed: 0, drank: 0, played: 0, won: 0, trained: 0, cleaned: 0, pets: 0, heals: 0, sleeps: 0, pokes: 0, games: {}, gameWins: {}, perfects: 0, wx: [], scenes: [], foods: [], drinks: [], goodCats: [], badCats: [], epic: 0, spent: 0, revived: 0, pathSwitch: 0, exports: 0, mushrooms: 0, frameChanged: 0, nightFeeds: 0, early: 0, perfectDay: 0, songs: 0, monsters: 0, monsterKinds: [], fled: 0 },
     best: {}, badgeV: 3,
     scars: 0, injured: false, sick: false, ko: false, messes: 0, messT: 0, sleeping: false, autoSleep: false,
     skills: [], quirks: [], badges: [], journal: [], lastOutcomes: [], pending: [],
     lastTick: Date.now(), lastWeatherAt: 0, petTimes: [], lastCare: Date.now(),
-    settings: { sfx: true, music: false, volume: 0.7, units: 'F', bedtime: true, frame: 'auto', musicFreq: 'sometimes', transition: 'pixels' }
+    settings: { sfx: true, music: false, volume: 0.7, units: 'F', bedtime: true, frame: 'auto', musicFreq: 'sometimes', transition: 'pixels', enemyFreq: 'sometimes' }
   };
 };
 
@@ -257,7 +257,7 @@ W.Game = {
     if (typeof o.build !== 'number') o.build = 0;
     if (!o.best || typeof o.best !== 'object') o.best = {};
     ['games', 'gameWins'].forEach(k => { if (!o.totals[k] || typeof o.totals[k] !== 'object' || Array.isArray(o.totals[k])) o.totals[k] = {}; });
-    ['wx', 'scenes', 'foods', 'drinks', 'goodCats', 'badCats'].forEach(k => { if (!Array.isArray(o.totals[k])) o.totals[k] = []; });
+    ['wx', 'scenes', 'foods', 'drinks', 'goodCats', 'badCats', 'monsterKinds'].forEach(k => { if (!Array.isArray(o.totals[k])) o.totals[k] = []; });
     if (!o.landscape) o.landscape = 'auto';
     return o;
   },

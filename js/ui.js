@@ -395,7 +395,7 @@
       <h2 class="sec">Personality</h2><div class="card">${axes}<div class="muted">Changes a little every day and with the good and bad news you share.</div></div>
       <h2 class="sec">Streaks</h2><div class="card"><div class="row"><div class="grow"><div class="lbl">Positive</div><b style="font-size:22px;color:var(--green)">${G.streaks.pos}</b> <span class="muted">best ${G.streaks.bestPos}</span></div><div class="grow"><div class="lbl">Negative</div><b style="font-size:22px;color:var(--red)">${G.streaks.neg}</b> <span class="muted">best ${G.streaks.bestNeg}</span></div><div class="grow"><div class="lbl">Check-in</div><b style="font-size:22px;color:var(--gold)">${G.streaks.checkin}</b> <span class="muted">best ${G.streaks.bestCheckin}</span></div></div></div>
       <h2 class="sec">Skills & Quirks</h2><div class="card"><div class="lbl">Skills (${G.skills.length}/${W.SKILLS.length})</div>${G.skills.length ? G.skills.map(s => `<span class="tag">⚡ ${esc(s)}</span>`).join('') : '<div class="muted">None yet. Good news can unlock them!</div>'}<div class="lbl" style="margin-top:10px">Quirks</div>${G.quirks.length ? G.quirks.map(s => `<span class="tag">✨ ${esc(s)}</span>`).join('') : '<div class="muted">Quirks show up as they grow.</div>'}</div>
-      <h2 class="sec">Born With</h2><div class="card"><div class="muted">Race, gender, skin tone, weapon and instrument were your choice; the rest was a surprise. Looks grow and change with age, but the born-with parts stay.</div><p>Race: <b>${rc.name}</b> · Weapon: <b>${ds.weapon}</b>${G.instrument && W.INSTRUMENTS ? ` · Instrument: <b>${W.INSTRUMENTS.find(i => i.id === G.instrument).name}</b>` : ''} · Armor style: <b>${ds.cls}</b> · Hair: <b>${ds.hair}</b> ${eyeSw(d.hairColor)} · Eyes ${eyeSw(d.eyeColor)} · Marking: <b>${ds.marking}</b> · Cape ${eyeSw(d.cape)}</p><p class="muted">Hatched ${W.fmtDate(G.born)} · DNA #${d.code}${d.hasCompanion ? ' · Has a floating companion!' : ''}${d.aura ? ' · Golden aura!' : ''}${d.glowEyes ? ' · Glowing eyes' : ''}</p></div>
+      <h2 class="sec">Born With</h2><div class="card"><div class="muted">Race, gender, skin tone and weapon were your choice; the rest was a surprise. Looks grow and change with age, but the born-with parts stay.</div><p>Race: <b>${rc.name}</b> · Weapon: <b>${ds.weapon}</b>${G.instrument && W.INSTRUMENTS ? ` · Plays: <b>${W.INSTRUMENTS.find(i => i.id === G.instrument).name}</b> <span class="muted">(changeable)</span>` : ''} · Armor style: <b>${ds.cls}</b> · Hair: <b>${ds.hair}</b> ${eyeSw(d.hairColor)} · Eyes ${eyeSw(d.eyeColor)} · Marking: <b>${ds.marking}</b> · Cape ${eyeSw(d.cape)}</p><p class="muted">Hatched ${W.fmtDate(G.born)} · DNA #${d.code}${d.hasCompanion ? ' · Has a floating companion!' : ''}${d.aura ? ' · Golden aura!' : ''}${d.glowEyes ? ' · Glowing eyes' : ''}</p></div>
       <h2 class="sec">Totals</h2><div class="card"><div class="badge-grid" style="grid-template-columns:repeat(3,1fr)">${[['⭐', 'Good', G.totals.good], ['☠️', 'Bad', G.totals.bad], ['🍖', 'Fed', G.totals.fed], ['🥤', 'Drinks', G.totals.drank], ['🎮', 'Games', G.totals.played], ['🏆', 'Won', G.totals.won], ['💪', 'Trained', G.totals.trained], ['🫧', 'Cleaned', G.totals.cleaned], ['💗', 'Pets', G.totals.pets]].map(t => `<div class="bdg on"><span class="e" style="filter:none">${t[0]}</span><b style="font-size:15px">${t[2]}</b><br>${t[1]}</div>`).join('')}</div></div>
       <h2 class="sec">Badges</h2><div class="card">${bd}</div>`;
     const bo = $('#bd-open'); if (bo) bo.onclick = () => { W.audio.init(); W.audio.play('tap'); UI.openBadges(); };
@@ -444,13 +444,18 @@
         <div class="muted" style="margin-top:6px">A new name costs coins (you have ${G.coins}). Earn more from games, training and good news.</div>
         <div class="row" style="margin-top:14px;align-items:center"><canvas id="m-ico" style="width:56px;height:56px;flex:none;background:#120a28;border:2px solid var(--line);border-radius:10px"></canvas>
           <div class="grow"><div class="lbl" style="margin:0">Instrument</div>${ins ? `<b>${esc(ins.name)}</b><div class="muted">Plays: <b style="color:var(--ink)">${esc(skill.name)}</b>${nextSk ? `. Gets better at day ${nextSk.min}.` : '. As good as it gets!'}<br>${G.totals.songs || 0} song${(G.totals.songs || 0) === 1 ? '' : 's'} played so far.</div>` : `<b>None yet</b><div class="muted">${esc(G.name)} hatched before instruments existed. Pick one for free.</div>`}</div></div>
-        ${ins ? '' : `<button class="btn gold block" id="m-pick" style="margin-top:10px">🎵 Choose an instrument</button>`}</div>
+        <button class="btn ${ins ? '' : 'gold '}block" id="m-pick" style="margin-top:10px">🎵 ${ins ? 'Change instrument' : 'Choose an instrument'}</button>${ins ? `<div class="muted" style="margin-top:6px">Free to switch any time. Skill comes from age, so ${esc(G.name)} plays the new one just as well.</div>` : ''}</div>
       <h2 class="sec">Music</h2><div class="card">
         <div class="lbl" style="margin-top:0">How often ${esc(G.name)} plays songs on their own</div>
         <select id="m-freq">${W.MUSIC_FREQ.map(f => `<option value="${f.id}" ${freq === f.id ? 'selected' : ''}>${f.name}${f.hint ? ` (${f.hint})` : ''}</option>`).join('')}</select>
         <div class="muted" style="margin-top:6px">They make up a new tune each time, usually while strolling around the home screen. Songs are never the same twice, and they get better with age${skill ? `: right now, ${esc(skill.blurb.charAt(0).toLowerCase() + skill.blurb.slice(1))}` : '.'}</div>
         ${ins ? `<button class="btn block" id="m-hear" style="margin-top:10px">▶ Hear a song now</button>` : ''}
         <div class="row" style="margin-top:14px"><div class="grow"><b>Chiptune music</b><div class="muted">A calm, ever-changing 8-bit background tune. It pauses while ${esc(G.name)} plays.</div></div>${tog('s-music', s.music)}</div></div>
+      <h2 class="sec">Wandering Monsters</h2><div class="card">
+        <div class="lbl" style="margin-top:0">How often monsters show up</div>
+        <select id="e-freq">${(W.ENEMY_FREQ || []).map(f => `<option value="${f.id}" ${(s.enemyFreq || 'sometimes') === f.id ? 'selected' : ''}>${f.name}${f.hint ? ` (${f.hint})` : ''}</option>`).join('')}</select>
+        <div class="muted" style="margin-top:6px">Rats, bats, goblins, ghosts, little dragons and more sneak onto the home screen. ${esc(G.name)} fights them or hides, depending on how brave they are. Tap a monster to bonk it! ${(G.totals.monsters || 0)} beaten so far.</div>
+        <button class="btn block" id="e-now" style="margin-top:10px">👹 Summon one now</button></div>
       <h2 class="sec">Screen Transitions</h2><div class="card">
         <div class="lbl" style="margin-top:0">Animation between screens</div>
         <div class="row"><select id="t-type" class="grow"><option value="random" ${trans === 'random' ? 'selected' : ''}>🎲 Random (different every time)</option>${W.TRANSITIONS.map(t => `<option value="${t.id}" ${trans === t.id ? 'selected' : ''}>${t.e} ${t.name}${t.id === 'pixels' ? ' (classic)' : ''}</option>`).join('')}<option value="none" ${trans === 'none' ? 'selected' : ''}>⚡ Instant (no animation)</option></select><button class="btn" id="t-prev" style="padding:10px 12px;flex:none">▶ Preview</button></div>
@@ -475,7 +480,7 @@
         <input type="file" id="b-file" accept=".json,.txt,application/json,text/plain" class="vh"><div class="lbl" style="margin-top:12px">Paste a backup code</div><textarea id="b-code" placeholder="WRR1:…"></textarea><button class="btn block" id="b-restore" style="margin-top:8px">Restore from code</button></div>
       <h2 class="sec">Help</h2><div class="card"><button class="btn block" id="h-how">❓ How to play</button><button class="btn block" id="h-install" style="margin-top:8px">📲 Add to Home Screen tips</button></div>
       <h2 class="sec">Danger Zone</h2><div class="card" style="border-color:#7a2a40"><button class="btn red block" id="x-reset">Release ${esc(G.name)} & start over</button><div class="muted" style="margin-top:6px">Export a backup first. This can't be undone.</div></div>
-      <div class="muted" style="text-align:center;margin:16px 0">Warrior v3.1 · weather by Open-Meteo</div>`;
+      <div class="muted" style="text-align:center;margin:16px 0">Warrior v3.3 · weather by Open-Meteo</div>`;
     bindSettings();
   }
   function bindSettings() {
@@ -494,6 +499,8 @@
       UI.toast(`🎶 “${song.title}” · ${W.MUSIC_SKILL[song.tier].name.toLowerCase()} in ${song.key}`, 4000);
       clearTimeout(UI._hearT); UI._hearT = setTimeout(() => { if (btn.isConnected) btn.textContent = '▶ Hear a song now'; }, W.Bard.songMs(song));
     };
+    if ($('#e-freq')) $('#e-freq').onchange = e => { s.enemyFreq = e.target.value; sv(); if (W.Enemies) W.Enemies.reschedule(); W.audio.play('select'); const f = W.ENEMY_FREQ.find(x => x.id === s.enemyFreq); UI.toast(s.enemyFreq === 'off' ? 'No more monsters. Peaceful!' : `Monsters will show up ${f.name.toLowerCase()}.`, 2500); };
+    if ($('#e-now')) $('#e-now').onclick = () => { W.audio.init(); W.audio.play('tap'); if (W.Enemies) W.Enemies.summonSoon(); switchTab('home'); UI.toast('Something is coming… 👀', 2500); };
     $('#t-type').onchange = e => { s.transition = e.target.value; sv(); W.audio.play('select'); if (s.transition !== 'none') UI.wipe(() => { }); };
     $('#t-prev').onclick = () => { W.audio.init(); const v = $('#t-type').value; if (v === 'none') { UI.toast('Instant: screens switch with no animation.', 2500); return; } UI.wipe(() => { }, v === 'random' ? null : v); };
     $('#s-sfx').onclick = e => { s.sfx = !s.sfx; W.audio.sfxOn = s.sfx; e.currentTarget.classList.toggle('on', s.sfx); W.audio.play('select'); sv(); };
@@ -547,21 +554,30 @@
     };
     $('#rn-go', sh).onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   };
-  /* ---------- instrument for a Warrior who hatched before instruments existed (free, once) ---------- */
+  /* ---------- choose or change the instrument (free; skill comes from age, so it carries over) ---------- */
   UI.pickInstrument = function () {
-    const G = W.G; if (G.instrument) return; let sel = 'harp';
-    const sh = UI.sheet(`<h3>🎵 Choose an instrument</h3><div class="sub">Tap one to hear it. ${esc(G.name)} will make up songs on it while wandering around, and play better with age. This choice is for keeps.</div>
-      <div class="weapon-grid">${W.INSTRUMENTS.map(i => `<button class="wcard" data-m="${i.id}"><canvas></canvas><b>${i.name}</b><small>${esc(i.desc)}</small></button>`).join('')}</div>
-      <div class="btns two" style="margin-top:12px"><button class="btn ghost" id="pi-no">Later</button><button class="btn gold" id="pi-go">Choose Harp</button></div>`, { onClose: () => { if (W.Bard) W.Bard.stop(); } });
-    const upd = () => { $$('.wcard', sh).forEach(b => b.classList.toggle('sel', b.dataset.m === sel)); $('#pi-go', sh).textContent = 'Choose ' + W.INSTRUMENTS.find(i => i.id === sel).name; };
+    const G = W.G, cur = G.instrument && W.INSTRUMENTS.find(i => i.id === G.instrument) ? G.instrument : null; let sel = cur || 'harp';
+    const sh = UI.sheet(`<h3>🎵 ${cur ? 'Change instrument' : 'Choose an instrument'}</h3><div class="sub">Tap one to hear it. ${esc(G.name)} will make up songs on it while wandering around, and play better with age.${cur ? ` Now playing: <b>${esc(W.INSTRUMENTS.find(i => i.id === cur).name)}</b>.` : ''}</div>
+      <div class="weapon-grid">${W.INSTRUMENTS.map(i => `<button class="wcard" data-m="${i.id}"><canvas></canvas><b>${i.name}${i.id === cur ? ' ✓' : ''}</b><small>${esc(i.desc)}</small></button>`).join('')}</div>
+      <div class="btns two" style="margin-top:12px"><button class="btn ghost" id="pi-no">${cur ? 'Cancel' : 'Later'}</button><button class="btn gold" id="pi-go">Choose Harp</button></div>`, { onClose: () => { if (W.Bard) W.Bard.stop(); } });
+    const upd = () => {
+      $$('.wcard', sh).forEach(b => b.classList.toggle('sel', b.dataset.m === sel));
+      const nm = W.INSTRUMENTS.find(i => i.id === sel).name, same = sel === cur, go = $('#pi-go', sh);
+      go.textContent = same ? `Keep ${nm}` : cur ? `Switch to ${nm}` : `Choose ${nm}`; go.classList.toggle('ghost', same); go.classList.toggle('gold', !same);
+    };
     $$('.wcard', sh).forEach(b => { b.onclick = () => { W.audio.init(); sel = b.dataset.m; upd(); W.Bard.preview(sel, { G, maxBeats: 8 }); }; });
     requestAnimationFrame(() => $$('.wcard', sh).forEach(b => W.instrumentIcon($('canvas', b), b.dataset.m)));
     upd();
     $('#pi-no', sh).onclick = () => UI.closeSheet();
     $('#pi-go', sh).onclick = () => {
-      G.instrument = sel; const ins = W.INSTRUMENTS.find(i => i.id === sel);
-      W.Game.log('growth', `${G.name} picked up a ${ins.name.toLowerCase()} and started making music.`); W.Game.save();
-      UI.closeSheet(true); W.audio.play('equip'); UI.refresh(); UI.toast(`${G.name} now plays the ${ins.name.toLowerCase()}! 🎵`, 3000);
+      if (sel === cur) { UI.closeSheet(); return; }
+      const old = cur ? W.INSTRUMENTS.find(i => i.id === cur) : null, ins = W.INSTRUMENTS.find(i => i.id === sel);
+      if (W.Bard) W.Bard.stop();
+      G.instrument = sel; G.instrumentSwaps = (G.instrumentSwaps || 0) + 1;
+      W.Game.log('growth', old ? `${G.name} put down the ${old.name.toLowerCase()} and picked up a ${ins.name.toLowerCase()}.` : `${G.name} picked up a ${ins.name.toLowerCase()} and started making music.`); W.Game.save();
+      UI.closeSheet(true); W.audio.play('equip'); UI.refresh();
+      UI.toast(`${G.name} now plays the ${ins.name.toLowerCase()}! 🎵`, 3000);
+      if (W.Anim && W.Anim.force) W.Anim.force('cheer', 1800);
       if (W.Bard) W.Bard.reschedule(true);
     };
   };
@@ -579,7 +595,7 @@
   };
   UI.howTo = function () {
     UI.sheet(`<h3>❓ How to play</h3><div class="sub">Raise your tiny warrior from egg to legend.</div>
-      <div class="card"><p>🍖 <b>Feed, drink, clean, play, train, sleep.</b> Keep the five meters up. Hungry or dirty warriors get sad, sick, or grumpy.</p><p>⭐☠️ <b>Report good or bad news</b> from your real day. Your warrior reacts in a new, surprising way every time: growth, injuries, scars, new skills, and mood swings.</p><p>🌅 <b>Every 24 hours</b> your warrior ages a day, grows, and their personality shifts. At <b>day 10</b> they discover a <b>life path</b> (Brawler, Sage, Guardian…) that changes how they act and look, and they can earn new accessories along the way.</p><p>🌦️ <b>Weather and time of day matter.</b> They shiver in the cold, sweat in the heat, and play in snow and rain. Tap the mountain button on the device to change the scenery.</p><p>🎵 <b>Music:</b> your Warrior makes up songs on their instrument while wandering around. Squeaky at first, masterpieces by old age. Set how often in Settings.</p><p>✏️ <b>Rename</b> your Warrior any time for coins: tap their name at the top, or go to Settings.</p><p>🎮 <b>11 mini-games</b> (reflex, memory, luck, arcade and aim) live under Play. They earn coins and boost stats, and the game list remembers your best scores.</p><p>🏅 <b>Badges:</b> about 100 to collect across Care, Growth, Heart, Games, World and Style, plus some secret ones. Bronze, silver and gold badges pay out coins.</p><p>🎨 <b>Make it yours:</b> pick the scenery and the color of the device frame from the mountain button on the device.</p><p>👆 <b>Tap your warrior</b> to poke them. Tap the flame LED to see who needs you.</p><p>💾 <b>Back up</b> from Settings so you never lose them.</p><p>🛟 Warriors never die. If health hits zero they get knocked out. Use Heal to revive.</p></div><button class="btn gold block" id="ht-ok">Got it</button>`);
+      <div class="card"><p>🍖 <b>Feed, drink, clean, play, train, sleep.</b> Keep the five meters up. Hungry or dirty warriors get sad, sick, or grumpy.</p><p>⭐☠️ <b>Report good or bad news</b> from your real day. Your warrior reacts in a new, surprising way every time: growth, injuries, scars, new skills, and mood swings.</p><p>🌅 <b>Every 24 hours</b> your warrior ages a day, grows, and their personality shifts. At <b>day 10</b> they discover a <b>life path</b> (Brawler, Sage, Guardian…) that changes how they act and look, and they can earn new accessories along the way.</p><p>💬 <b>They talk!</b> What they say depends on how they feel (happy, grumpy, bored, hungry…), their personality and life path, and the weather.</p><p>🌦️ <b>Weather and time of day matter.</b> They shiver in the cold, sweat in the heat, and play in snow and rain. Tap the mountain button on the device to pick from <b>${W.LANDSCAPES.length} sceneries</b>.</p><p>👹 <b>Monsters wander in:</b> rats, bats, goblins, ghosts, little dragons and more. Brave warriors fight, timid ones hide. <b>Tap a monster to bonk it</b> and help out! Wins earn coins. Set how often they show up in Settings.</p><p>🎵 <b>Music:</b> your Warrior makes up songs on their instrument while wandering around. Squeaky at first, masterpieces by old age. Set how often, or switch instruments for free, in Settings.</p><p>✏️ <b>Rename</b> your Warrior any time for coins: tap their name at the top, or go to Settings.</p><p>🎮 <b>${Object.keys(W.MG.GAMES).length} mini-games</b> (reflex, memory, luck, strategy, brain, arcade and aim) live under Play. They earn coins and boost stats, and the game list remembers your best scores.</p><p>🏅 <b>Badges:</b> ${W.BADGES.length} to collect across Care, Growth, Heart, Games, World and Style, plus some secret ones. Bronze, silver and gold badges pay out coins.</p><p>🎨 <b>Make it yours:</b> pick the scenery and the color of the device frame from the mountain button on the device.</p><p>👆 <b>Tap your warrior</b> to poke them. Tap the flame LED to see who needs you.</p><p>💾 <b>Back up</b> from Settings so you never lose them.</p><p>🛟 Warriors never die. If health hits zero they get knocked out. Use Heal to revive.</p></div><button class="btn gold block" id="ht-ok">Got it</button>`);
     $('#ht-ok').onclick = () => UI.closeSheet();
   };
   UI.installTips = function () {
