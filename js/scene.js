@@ -544,51 +544,40 @@ W.drawMess = function (ctx, x, y, t, i) {
   if (Math.floor(t / 600 + i) % 3 === 0) { ctx.fillStyle = '#9ad45a'; ctx.fillRect(x + 4, y - 5 - (Math.floor(t / 200) % 2), 1, 2); }
   ctx.restore();
 };
-/* The bed: a mattress under the whole Warrior, a fluffy white pillow at the right end under the head,
-   and (after the Warrior is drawn) a blanket tucked up to the neck. Sized from the Warrior's own measurements. */
-function bedGeo(x, y) {
-  const g = W.lyingGeo;
-  if (g && Math.abs(g.headX - x) < 70) return g;
-  return { feetX: x - 14, neckX: x + 3, headX: x + 14, cy: y - 7, half: 6, ground: y - 1 };
-}
-W.drawBedroll = function (ctx, x, y) {
-  const g = bedGeo(x, y), L = Math.round(g.feetX) - 4, Rr = Math.round(g.headX) + 10, top = Math.round(g.cy - g.half) - 4, bot = Math.round(g.ground) + 4;
-  const P = (c, X, Y, w, h) => { ctx.fillStyle = c; ctx.fillRect(X, Y, w, h); };
+/* Sleeping tent: the Warrior crawls inside a little pixel tent and Z's drift out of the doorway.
+   Reacts to snow (roof), rain (drips) and night (a soft lantern glow inside). Character-grid coordinates. */
+W.drawTent = function (ctx, x, y, t, env) {
+  const E = normEnv(env || {}), w = 30, h = 20, x0 = Math.round(x), y0 = Math.round(y);
+  const P = (c, X, Y, ww, hh) => { ctx.fillStyle = c; ctx.fillRect(X, Y, ww, hh); };
+  const dim = c => E.night ? W.hexMix(c, '#0a1038', .35) : c;
   ctx.save(); ctx.scale(2, 2);
-  P('rgba(10,8,30,.3)', L + 1, bot, Rr - L, 1);                          /* shadow */
-  P('#2a1c40', L - 1, top - 1, Rr - L + 2, bot - top + 2);               /* outline */
-  P('#4a3a6a', L, top, Rr - L, bot - top);                                /* mattress */
-  P('#6a58a0', L, top, Rr - L, 1.5); P('#3a2c58', L, bot - 2, Rr - L, 2);
-  for (let i = L + 3; i < Rr - 3; i += 5) P('#5a4a88', i, top + 2, .5, bot - top - 4);
-  /* pillow: white, under the head, poking out past it */
-  const pl = Math.round(g.neckX) - 3, pr = Rr - 1, pt = top + 1, pb = bot - 1;
-  P('#9a90b8', pl - .5, pt - .5, pr - pl + 1, pb - pt + 1);
-  P('#f4f0fa', pl, pt, pr - pl, pb - pt); P('#ffffff', pl + 1, pt, pr - pl - 2, 1.5);
-  P('#d8d0ea', pl, pb - 2, pr - pl, 2); P('#d8d0ea', pr - 2, pt + 1, 1.5, pb - pt - 2);
+  P('rgba(10,8,30,.28)', x0 - w / 2 - 2, y0, w + 4, 1); P('rgba(10,8,30,.14)', x0 - w / 2 - 4, y0 + 1, w + 8, .5);
+  ctx.fillStyle = dim('#d8c8a0'); for (let k = 0; k < 8; k++) { ctx.fillRect(x0 - w / 2 - 4 + k * .5, y0 - 6 + k * .75, .5, .5); ctx.fillRect(x0 + w / 2 + 3.5 - k * .5, y0 - 6 + k * .75, .5, .5); }
+  P(dim('#6a4a28'), x0 - w / 2 - 4.5, y0 - 1, 1, 2); P(dim('#6a4a28'), x0 + w / 2 + 3.5, y0 - 1, 1, 2);
+  const body = dim('#d0763a'), side = dim('#a85a2a'), lite = dim('#ec9a58'), edge = '#2a1820';
+  for (let j = 0; j < h; j++) {
+    const half = (j + 1) / h * w / 2, yy = y0 - h + j;
+    P(edge, x0 - half - .5, yy, half * 2 + 1, 1);
+    P(body, x0 - half, yy, half, 1); P(side, x0, yy, half, 1);
+    P(lite, x0 - half, yy, Math.min(1.5, half), 1);
+    if (j % 5 === 4) { P(dim('#b8622e'), x0 - half, yy, half, .5); P(dim('#8a4a22'), x0, yy, half, .5); }
+  }
+  P(dim('#7a3e1c'), x0 - .5, y0 - h, 1, h);
+  const dTop = Math.round(h * .38);
+  for (let j = dTop; j < h; j++) { const f = (j - dTop) / (h - dTop), half = 1 + f * w * .2; P('#1c1220', x0 - half, y0 - h + j, half * 2, 1); }
+  if (E.night) { ctx.globalAlpha = .45 + .1 * Math.sin(t / 500); for (let j = dTop + 4; j < h; j++) { const f = (j - dTop) / (h - dTop), half = f * w * .14; P('#ffb85a', x0 - half, y0 - h + j, half * 2, 1); } ctx.globalAlpha = 1; }
+  for (let j = dTop; j < h; j++) { const f = (j - dTop) / (h - dTop), half = 1 + f * w * .2, yy = y0 - h + j; P(dim('#f0b070'), x0 - half - 1.5, yy, 1.5, 1); P(dim('#c0703a'), x0 + half, yy, 1.5, 1); }
+  P(dim('#5a3a20'), x0 - w * .2 - 2, y0 - h * .35, 2, 1); P(dim('#5a3a20'), x0 + w * .2, y0 - h * .35, 2, 1);
+  P(dim('#6a4f35'), x0 - 3, y0 - 2, 2.5, 2); P(dim('#6a4f35'), x0 + .5, y0 - 2, 2.5, 2); P(dim('#8a6c4a'), x0 - 3, y0 - 2, 2.5, .5); P(dim('#8a6c4a'), x0 + .5, y0 - 2, 2.5, .5);
+  P(dim('#6a4a28'), x0 - .5, y0 - h - 4, 1, 4); const fl = Math.floor(t / 300) % 2;
+  P(dim('#ffd84a'), x0 + .5, y0 - h - 4, 4, 1); P(dim('#ffd84a'), x0 + .5, y0 - h - 3, 3 - fl, 1);
+  if (E.snow) for (let j = 0; j < 7; j++) { const half = (j + 1) / h * w / 2; P(j < 5 ? '#f6faff' : '#dce8f4', x0 - half - .5, y0 - h + j, half * 2 + 1, 1); }
+  if (E.wet) for (let i = 0; i < 4; i++) { const ph = ((t / 700) + i * .25) % 1, s = i % 2 ? 1 : -1, dx = x0 + s * (w / 2 + .5); ctx.globalAlpha = 1 - ph; P('#bfe0ff', dx, y0 - 2 + ph * 3, .5, 1); ctx.globalAlpha = 1; }
   ctx.restore();
 };
-W.drawBlanket = function (ctx, x, y) {
-  const g = bedGeo(x, y), L = Math.round(g.feetX) - 3, Rr = Math.round(g.neckX) - 1, top = Math.round(g.cy - g.half) - 1, bot = Math.round(g.ground) + 3;
-  if (Rr - L < 4) return;
-  const P = (c, X, Y, w, h) => { ctx.fillStyle = c; ctx.fillRect(X, Y, w, h); };
-  ctx.save(); ctx.scale(2, 2);
-  P('#1e3a5a', L - .5, top - .5, Rr - L + 1, bot - top + 1);
-  P('#3a6aa8', L, top, Rr - L, bot - top);
-  P('#5a8ac8', L, top, Rr - L, 1.5);
-  for (let i = L + 2; i < Rr - 3; i += 6) for (let j = top + 3; j < bot - 2; j += 4) P('#4a7ab8', i + ((j / 4) % 2) * 3, j, 2, 2);
-  P('#e8e0f0', Rr - 3, top, 3, bot - top); P('#ffffff', Rr - 3, top, 1, bot - top);  /* folded sheet at the neck */
-  ctx.restore();
-};
-(function () {
-  const dw = W.drawWarrior; if (typeof dw !== 'function') return;
-  W.drawWarrior = function (ctx, dna, o) {
-    const r = dw.apply(this, arguments);
-    try { if (o && o.lying && o.pose && o.pose.sleepcap) W.drawBlanket(ctx, Math.round(o.x), Math.round(o.y) + 1); } catch (e) { console.error(e); }
-    return r;
-  };
-})();
-
-
+/* kept so any older calls still work; the bed is retired */
+W.drawBedroll = function () { };
+W.drawBlanket = function () { };
 /* foreground weather (drawn after the warrior) */
 W.drawSceneFront = function (ctx, env, t, state) {
   const E = normEnv(env);
@@ -640,7 +629,7 @@ W.Particles = {
         case 'note': W.blit(ctx, W.MINI.note, x, y, null, p.col || '#ffd84a'); break;
         case 'drop': W.blit(ctx, W.MINI.drop, x, y); break;
         case 'tear': ctx.fillStyle = '#7ec8ff'; ctx.fillRect(x, y, 1, 2); break;
-        case 'zzz': ctx.globalAlpha = Math.min(1, a * 1.5); W.blit(ctx, W.MINI.Z, x, y, null, '#e8ecff'); ctx.globalAlpha = 1; break;
+        case 'zzz': ctx.globalAlpha = Math.min(1, a * 1.5); W.blit(ctx, W.MINI.Z, x + .5, y + .5, null, '#2a2458'); W.blit(ctx, W.MINI.Z, x, y, null, '#e8ecff'); ctx.globalAlpha = 1; break;
         case 'puff': ctx.globalAlpha = a; W.blit(ctx, W.MINI.puff, x, y, null, '#f4f8ff'); ctx.globalAlpha = 1; break;
         case 'anger': W.blit(ctx, W.MINI.anger, x, y); break;
         case 'plus': W.blit(ctx, W.MINI.plus, x, y); break;

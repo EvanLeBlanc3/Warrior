@@ -99,7 +99,7 @@
       case 'note': P.add({ kind: 'note', x: hx + W.rnd(-10, 10), y: a.top, vy: -14, vx: W.rnd(-6, 6), life: 1300, col: W.pick(['#ffd84a', '#7ee8c8', '#ff9ad0', '#9bb8ff']) }); break;
       case 'drop': P.add({ kind: 'drop', x: hx + a.hw / 2 + 1, y: a.headY + 3, vy: 6, g: 34, life: 800 }); break;
       case 'tear': { const e = Math.round(a.hw * .28); P.add({ kind: 'tear', x: hx - e, y: a.headY + 7, vy: 10, g: 40, life: 600 }); P.add({ kind: 'tear', x: hx + e, y: a.headY + 7, vy: 10, g: 40, life: 600 }); break; }
-      case 'zzz': P.add({ kind: 'zzz', x: hx + (A.act === 'sleep' ? 12 : a.hw / 2 + 2), y: a.headY - (A.act === 'sleep' ? 10 : 2), vy: -7, vx: 4, life: 2200 }); break;
+      case 'zzz': P.add({ kind: 'zzz', x: hx + (A.act === 'sleep' ? W.rnd(-1, 2) : a.hw / 2 + 2), y: a.headY - 2, vy: -7, vx: A.act === 'sleep' ? W.rnd(2, 5) : 4, life: 2400 }); break;
       case 'puff': if (opt.burst) P.burst('puff', hx + a.hw / 2, a.mouthY, opt.burst, { speed: 14, g: 0, life: 600 }); else P.add({ kind: 'puff', x: hx + a.hw / 2 * A.dir + 2, y: a.mouthY, vx: 10 * A.dir, vy: -3, life: 700 }); break;
       case 'anger': P.add({ kind: 'anger', x: hx + a.hw / 2 - 1, y: a.headY - 4, life: 450 }); break;
       case 'plus': P.add({ kind: 'plus', x: hx + W.rnd(-12, 12), y: a.headY + W.rnd(0, 20), vy: -12, life: 900 }); break;
@@ -245,10 +245,15 @@
     const lying = A.lying;
     W.drawSceneBack(ctx, env, now, { landscape: W.landscapeFor(G), dummy: A.extra && A.extra.dummy, noFire: G.sleeping });
     for (let i = 0; i < Math.min(4, G.messes); i++) W.drawMess(ctx, MESS_POS[i][0], MESS_POS[i][1], now, i);
-    if (lying) W.drawBedroll(ctx, A.x, GY() + 1);
     const glow = G.streaks.pos >= 5 ? .8 : (A.pose.glow ? 1 : 0);
-    const anc = W.drawWarrior(ctx, G.dna, { x: A.x + (A.dx || 0), y: GY() + (A.dy || 0), dir: A.dir, age: G.age, t: now, pose: A.pose, lying, scars: G.scars, injured: G.injured, sick: G.sick || A.act === 'sick', glow, traits: G.traits, build: G.build, pers: G.pers, path: G.path });
-    A.anc = anc;
+    if (G.sleeping && !G.ko) {
+      /* asleep inside a little tent; Z's float out of the doorway */
+      const tx = Math.round(A.x); W.drawTent(ctx, tx, GY(), now, env);
+      A.anc = { headX: tx, headY: GY() - 12, mouthY: GY() - 8, top: GY() - 26, hw: 10, bodyTop: GY() - 8 };
+    } else {
+      const anc = W.drawWarrior(ctx, G.dna, { x: A.x + (A.dx || 0), y: GY() + (A.dy || 0), dir: A.dir, age: G.age, t: now, pose: A.pose, lying, scars: G.scars, injured: G.injured, sick: G.sick || A.act === 'sick', glow, traits: G.traits, build: G.build, pers: G.pers, path: G.path });
+      A.anc = anc;
+    }
     W.Particles.draw(ctx, now);
     W.drawSceneFront(ctx, env, now, { flash: A.flash, boltX: A.boltX });
     if (G.sleeping) { ctx.fillStyle = 'rgba(6,8,36,.42)'; ctx.fillRect(0, 0, W.PW, W.PH); }
