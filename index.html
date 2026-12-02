@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Warrior">
+<meta name="theme-color" content="#140c24">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Warrior</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* launch screen: the bouncing egg */
+#splash-egg { width: 120px; height: 120px; image-rendering: pixelated; display: block; margin: 0 auto; }
+.splash-title { font-size: 34px; letter-spacing: 6px; color: var(--gold); font-weight: 900; text-shadow: 3px 3px 0 #5a2a00; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="app" class="booting">
+    <header id="topbar">
+      <div class="tb-left"><div id="tb-name">WARRIOR</div><div id="tb-sub"></div></div>
+      <button id="tb-weather" class="chip" aria-label="Weather"></button>
+      <div id="tb-coins" class="chip coin"></div>
+    </header>
+
+    <main id="views">
+      <section id="v-home" class="view active">
+        <div id="device">
+          <div class="dev-top"><span class="led" id="led"></span><span class="dev-logo">WARRIOR</span><button id="scn-btn" aria-label="Change scenery"></button></div>
+          <div id="screenwrap">
+            <canvas id="screen" width="256" height="228"></canvas>
+            <div id="bubble" class="hidden"></div>
+            <div id="toast" class="hidden"></div>
+            <div id="screen-tag"></div>
+          </div>
+          <div class="dev-bottom"><span id="dev-xp-label">LV 1</span><div id="dev-xp"><i></i></div><span id="dev-age">DAY 0</span></div>
+        </div>
+        <div id="meters"></div>
+        <div id="actions"></div>
+        <div id="reports">
+          <button id="btn-good" class="rep good"><span class="ri"></span><span>Report Good</span></button>
+          <button id="btn-bad" class="rep bad"><span class="ri"></span><span>Report Bad</span></button>
+        </div>
+      </section>
+      <section id="v-stats" class="view"></section>
+      <section id="v-journal" class="view"></section>
+      <section id="v-settings" class="view"></section>
+    </main>
+
+    <nav id="tabs">
+      <button data-tab="home" class="active"><span class="ti" data-i="castle"></span><span>Home</span></button>
+      <button data-tab="stats"><span class="ti" data-i="chart"></span><span>Stats</span></button>
+      <button data-tab="journal"><span class="ti" data-i="scroll"></span><span>Journal</span></button>
+      <button data-tab="settings"><span class="ti" data-i="gear"></span><span>Settings</span></button>
+    </nav>
+
+    <div id="overlay-root"></div>
+    <div id="sheet-root"></div>
+    <canvas id="wipe"></canvas>
+    <div id="splash"><div class="splash-inner"><canvas id="splash-egg" width="80" height="80"></canvas><div class="splash-title">WARRIOR</div><div class="splash-sub">loading…</div></div></div>
+  </div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprite.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/scene2.js"></script>
+<script src="js/game.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/bard.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/energyfix.js"></script>
+<script src="js/games2.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/statbox.js"></script>
+<script>
+/* Launch-screen egg: hops twice, then rocks side to side, until the app is ready */
+(function () {
+  var c = document.getElementById('splash-egg'), sp = document.getElementById('splash');
+  if (!c || !sp || !window.W || !W.drawEgg) return;
+  var x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  function frame(t) {
+    if (sp.classList.contains('gone')) return;
+    requestAnimationFrame(frame);
+    var p = t % 2200, hop = 0, rock = 0;
+    if (p < 1100) hop = Math.abs(Math.sin(p / 1100 * Math.PI * 2)) * 2.6; else rock = 1.3;
+    x.clearRect(0, 0, 80, 80);
+    W.drawEgg(x, 20, 36 - hop, '#ffe8c8', 0, t, rock, false);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
