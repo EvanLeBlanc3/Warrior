@@ -544,15 +544,50 @@ W.drawMess = function (ctx, x, y, t, i) {
   if (Math.floor(t / 600 + i) % 3 === 0) { ctx.fillStyle = '#9ad45a'; ctx.fillRect(x + 4, y - 5 - (Math.floor(t / 200) % 2), 1, 2); }
   ctx.restore();
 };
-W.drawBedroll = function (ctx, x, y, feetX) {
-  /* pillow always at the right end (x+8..x+17); the mattress stretches left far enough to fit the Warrior's feet */
-  const L = Math.min(x - 17, Math.round(feetX != null ? feetX : (W.lyingFeetX != null && Math.abs(W.lyingFeetX - x) < 60 ? W.lyingFeetX : x - 17)) - 3), w = x + 17 - L;
+/* The bed: a mattress under the whole Warrior, a fluffy white pillow at the right end under the head,
+   and (after the Warrior is drawn) a blanket tucked up to the neck. Sized from the Warrior's own measurements. */
+function bedGeo(x, y) {
+  const g = W.lyingGeo;
+  if (g && Math.abs(g.headX - x) < 70) return g;
+  return { feetX: x - 14, neckX: x + 3, headX: x + 14, cy: y - 7, half: 6, ground: y - 1 };
+}
+W.drawBedroll = function (ctx, x, y) {
+  const g = bedGeo(x, y), L = Math.round(g.feetX) - 4, Rr = Math.round(g.headX) + 10, top = Math.round(g.cy - g.half) - 4, bot = Math.round(g.ground) + 4;
+  const P = (c, X, Y, w, h) => { ctx.fillStyle = c; ctx.fillRect(X, Y, w, h); };
   ctx.save(); ctx.scale(2, 2);
-  ctx.fillStyle = '#2f2448'; ctx.fillRect(L, y + 2, w, 1); ctx.fillStyle = '#4a3a6a'; ctx.fillRect(L, y - 2, w, 4); ctx.fillStyle = '#6a58a0'; ctx.fillRect(L, y - 3, w, 2); ctx.fillStyle = '#8a78c0'; ctx.fillRect(L, y - 3, w, .5);
-  ctx.fillStyle = '#5a4a88'; for (let i = 1; i < w - 14; i += 4) ctx.fillRect(L + i, y - 2, 1, 3);
-  ctx.fillStyle = '#c8c0dc'; ctx.fillRect(x + 8, y - 5, 9, 3); ctx.fillStyle = '#e8e0f0'; ctx.fillRect(x + 8, y - 5, 9, 2.5); ctx.fillStyle = '#fff'; ctx.fillRect(x + 8, y - 5, 9, .5);
+  P('rgba(10,8,30,.3)', L + 1, bot, Rr - L, 1);                          /* shadow */
+  P('#2a1c40', L - 1, top - 1, Rr - L + 2, bot - top + 2);               /* outline */
+  P('#4a3a6a', L, top, Rr - L, bot - top);                                /* mattress */
+  P('#6a58a0', L, top, Rr - L, 1.5); P('#3a2c58', L, bot - 2, Rr - L, 2);
+  for (let i = L + 3; i < Rr - 3; i += 5) P('#5a4a88', i, top + 2, .5, bot - top - 4);
+  /* pillow: white, under the head, poking out past it */
+  const pl = Math.round(g.neckX) - 3, pr = Rr - 1, pt = top + 1, pb = bot - 1;
+  P('#9a90b8', pl - .5, pt - .5, pr - pl + 1, pb - pt + 1);
+  P('#f4f0fa', pl, pt, pr - pl, pb - pt); P('#ffffff', pl + 1, pt, pr - pl - 2, 1.5);
+  P('#d8d0ea', pl, pb - 2, pr - pl, 2); P('#d8d0ea', pr - 2, pt + 1, 1.5, pb - pt - 2);
   ctx.restore();
 };
+W.drawBlanket = function (ctx, x, y) {
+  const g = bedGeo(x, y), L = Math.round(g.feetX) - 3, Rr = Math.round(g.neckX) - 1, top = Math.round(g.cy - g.half) - 1, bot = Math.round(g.ground) + 3;
+  if (Rr - L < 4) return;
+  const P = (c, X, Y, w, h) => { ctx.fillStyle = c; ctx.fillRect(X, Y, w, h); };
+  ctx.save(); ctx.scale(2, 2);
+  P('#1e3a5a', L - .5, top - .5, Rr - L + 1, bot - top + 1);
+  P('#3a6aa8', L, top, Rr - L, bot - top);
+  P('#5a8ac8', L, top, Rr - L, 1.5);
+  for (let i = L + 2; i < Rr - 3; i += 6) for (let j = top + 3; j < bot - 2; j += 4) P('#4a7ab8', i + ((j / 4) % 2) * 3, j, 2, 2);
+  P('#e8e0f0', Rr - 3, top, 3, bot - top); P('#ffffff', Rr - 3, top, 1, bot - top);  /* folded sheet at the neck */
+  ctx.restore();
+};
+(function () {
+  const dw = W.drawWarrior; if (typeof dw !== 'function') return;
+  W.drawWarrior = function (ctx, dna, o) {
+    const r = dw.apply(this, arguments);
+    try { if (o && o.lying && o.pose && o.pose.sleepcap) W.drawBlanket(ctx, Math.round(o.x), Math.round(o.y) + 1); } catch (e) { console.error(e); }
+    return r;
+  };
+})();
+
 
 /* foreground weather (drawn after the warrior) */
 W.drawSceneFront = function (ctx, env, t, state) {
