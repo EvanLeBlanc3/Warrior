@@ -28,10 +28,10 @@
     { id: 'constantly', name: 'Constantly', gap: 50e3, hint: 'about every minute' }
   ];
   W.VISIT_LEN = [
-    { id: 'short', name: 'Short', sec: 10, max: 1, hint: 'about 15 seconds' },
-    { id: 'normal', name: 'Normal', sec: 22, max: 3, hint: 'about 30 seconds' },
-    { id: 'long', name: 'Long', sec: 38, max: 5, hint: 'about 45 seconds' },
-    { id: 'extra', name: 'Extra long', sec: 65, max: 8, hint: 'about a minute' }
+    { id: 'short', name: 'Short', sec: 24, max: 1, hint: 'about 30 seconds' },
+    { id: 'normal', name: 'Normal', sec: 40, max: 3, hint: 'about 45 seconds' },
+    { id: 'long', name: 'Long', sec: 62, max: 5, hint: 'about a minute' },
+    { id: 'extra', name: 'Extra long', sec: 95, max: 8, hint: 'about 1½ minutes' }
   ];
   const ROLES = [
     { n: 'baker', e: '🥖', item: 'baguette', gift: 'a warm loaf of bread' }, { n: 'farmer', e: '🌾', item: 'turnip', gift: 'a crunchy apple' },
@@ -217,7 +217,7 @@
     v.acts = acts; v.len = len;
     return s;
   }
-  function lineMs(l) { return l.long ? 3800 : clamp(1100 + l.txt.length * 42, 1700, 4300); }
+  function lineMs(l) { return readMs(l.txt, l.long) + FADE + GAP; }
 
   /* =================== POSES =================== */
   const alt = (t, ms) => Math.floor(t / ms) % 2;
@@ -296,23 +296,28 @@
     A.forced = false; if (!W.G.ko && !W.G.sleeping && !enemy()) A.start('idle', 1200, {}, now);
   }
 
-  /* =================== BUBBLES (HTML, sharp text, never overlapping) =================== */
+  /* =================== SPEECH (one speaker at a time, readable, gentle fades) ===================
+     Only ONE bubble is ever on screen. A line stays up long enough to read (based on its length),
+     fades out, there's a short pause, then the other person answers. Nobody talks over anybody:
+     if someone tries to speak while the other bubble is still fresh, they wait their turn. */
+  const FADE = 350, GAP = 300, MINSHOW = 2000;
+  const readMs = (txt, long) => long ? 4400 : clamp(1800 + String(txt).length * 55, 2600, 6500);
   const VB = document.createElement('div'); VB.id = 'vbubble';
-  let vbHide = 0, wShownAt = 0, vShownAt = 0, styled = false;
+  let vbHide = 0, vbOff = 0, styled = false, wHideT = 0, wFadeT = 0, ours = false;
+  const SP = { who: null, shownAt: 0 };
   (function () {
     const wrap = $('screenwrap'); if (wrap) wrap.appendChild(VB);
     const st = document.createElement('style'); st.id = 'vbubble-css';
     st.textContent = [
-      '#vbubble{position:absolute;z-index:6;display:none;width:max-content;max-width:64%;pointer-events:none;background:#e2f6ec;color:#1d2a24;border:2px solid #2f8f6a;border-radius:10px;box-shadow:0 3px 0 rgba(10,30,20,.35);transition:left .12s linear,top .12s linear}',
-      '#vbubble.on{display:block;animation:vbPop .18s ease-out}',
-      '@keyframes vbPop{from{opacity:.3;scale:.92}to{opacity:1;scale:1}}',
+      '#vbubble{position:absolute;z-index:6;display:none;width:max-content;max-width:64%;pointer-events:none;background:#e2f6ec;color:#1d2a24;border:3px solid #1f6a4c;border-radius:10px;box-shadow:0 3px 0 rgba(10,30,20,.4);opacity:0;transition:opacity .35s ease,left .15s linear,top .15s linear}',
+      '#vbubble.show{display:block}', '#vbubble.on{opacity:1;transition:opacity .22s ease-out,left .15s linear,top .15s linear}',
       '#vbubble .vb-who{display:block;font-size:.78em;font-weight:900;color:#1f7a55;letter-spacing:.2px;margin-bottom:1px;white-space:nowrap}',
       '#vbubble::before,#vbubble::after{content:"";position:absolute;left:var(--vtail,50%);width:0;height:0;border-style:solid;border-color:transparent}',
-      '#vbubble::before{bottom:-9px;margin-left:-8px;border-width:9px 8px 0;border-top-color:#2f8f6a}',
-      '#vbubble::after{bottom:-6px;margin-left:-6px;border-width:7px 6px 0;border-top-color:#e2f6ec}',
-      /* the Warrior's bubble can be slid sideways/up; keep its tail on the Warrior */
-      '#bubble{transition:left .12s linear,top .12s linear,translate .12s linear}',
-      '#bubble::after{left:calc(var(--tail, 50%) - var(--vdx, 0px)) !important}'
+      '#vbubble::before{bottom:-11px;margin-left:-9px;border-width:11px 9px 0;border-top-color:#1f6a4c}',
+      '#vbubble::after{bottom:-7px;margin-left:-6px;border-width:7px 6px 0;border-top-color:#e2f6ec}',
+      /* your Warrior's bubble: soft fade in/out instead of the jumpy pop */
+      '#bubble{animation:wbIn .22s ease-out;transition:left .15s linear,top .15s linear,opacity .35s ease}',
+      '@keyframes wbIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}'
     ].join('\n');
     document.head.appendChild(st);
   })();
@@ -320,54 +325,93 @@
     if (styled) return; const wb = $('bubble'); if (!wb) return; styled = true;
     const cs = getComputedStyle(wb);
     ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach(p => { if (cs[p]) VB.style[p] = cs[p]; });
-    VB.style.webkitFontSmoothing = 'antialiased';
   }
-  function showV(v, txt, ms) {
-    styleLikeWarrior();
-    const esc = W.esc || (s => s);
-    VB.innerHTML = `<span class="vb-who">${v.e} ${esc(v.name)}</span>${esc(txt)}`;
-    VB.classList.remove('on'); void VB.offsetWidth; VB.classList.add('on');
-    vShownAt = performance.now(); clearTimeout(vbHide); vbHide = setTimeout(hideV, ms);
-    loop();
+  const vVisible = () => VB.classList.contains('on');
+  const wVisible = () => { const wb = $('bubble'); return !!(wb && !wb.classList.contains('hidden') && wb.style.opacity !== '0'); };
+  let switching = false;                 /* a bubble is fading out so the other person can talk */
+  const Q = { v: null, w: null };        /* people waiting for their turn (newest line per person) */
+  function fadeV() {
+    clearTimeout(vbHide); clearTimeout(vbOff);
+    if (!VB.classList.contains('show')) return;
+    VB.classList.remove('on'); vbOff = setTimeout(() => VB.classList.remove('show'), FADE + 20);
   }
-  function hideV() { VB.classList.remove('on'); }
-  function sayW(txt, ms) { try { if (W.UI && W.UI.say) W.UI.say(txt, ms); else W.bus.emit('say', txt); } catch (e) { } A.lastSay = performance.now(); }
-  if (W.UI && W.UI.say) { const say0 = W.UI.say; W.UI.say = function () { wShownAt = performance.now(); const r = say0.apply(this, arguments); loop(); return r; }; }
-
-  let looping = false;
-  function loop() { if (!looping) { looping = true; requestAnimationFrame(place); } }
-  const hit = (a, b, g) => a.l < b.l + b.w + g && b.l < a.l + a.w + g && a.t < b.t + b.h + g && b.t < a.t + a.h + g;
-  function place() {
-    const wb = $('bubble'), cv = $('screen'), vOn = VB.classList.contains('on'), wOn = wb && !wb.classList.contains('hidden');
-    if (!vOn && !V.cur) { if (wb) { wb.style.translate = ''; wb.style.removeProperty('--vdx'); wb.style.maxWidth = ''; } looping = false; return; }
-    requestAnimationFrame(place);
-    if (!cv || !cv.clientWidth) return;
-    const wrapW = cv.parentElement.clientWidth, sx = cv.clientWidth / 128, sy = cv.clientHeight / 114, both = vOn && wOn;
-    if (wb) wb.style.maxWidth = both ? '48%' : '';
-    VB.style.maxWidth = both ? '48%' : '64%';
-    let vr = null, wr = null;
-    if (vOn) {
-      const v = V.cur, a = v && v.anc, hx = cv.offsetLeft + (a ? a.headX : (v ? v.x : 64)) * sx, ht = cv.offsetTop + (a ? a.top : 70) * sy, bw = VB.offsetWidth, bh = VB.offsetHeight;
-      vr = { l: clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6)), t: Math.max(6, ht - bh - 12), w: bw, h: bh, hx };
-    }
-    if (wOn) { const a = A.anc; wr = { l: wb.offsetLeft, t: wb.offsetTop, w: wb.offsetWidth, h: wb.offsetHeight, hx: cv.offsetLeft + (a ? a.headX : A.x) * sx }; }
-    let wdx = 0, wdy = 0, vdx = 0, vdy = 0;
-    if (vr && wr && hit(wr, vr, 6)) {
-      const g = 6, wLeft = wr.hx <= vr.hx, Lr = wLeft ? wr : vr, Rr = wLeft ? vr : wr, need = (Lr.l + Lr.w + g) - Rr.l;
-      let sL = Math.max(-need / 2, 4 - Lr.l), sR = need + sL;
-      if (Rr.l + Rr.w + sR > wrapW - 4) { sR = wrapW - 4 - (Rr.l + Rr.w); sL = sR - need; }
-      const vertOverlap = Lr.t < Rr.t + Rr.h + g && Rr.t < Lr.t + Lr.h + g;
-      if (vertOverlap && Lr.l + sL >= 4 && Math.abs(sL) < wrapW * .35 && Math.abs(sR) < wrapW * .35) { if (wLeft) { wdx = sL; vdx = sR; } else { vdx = sL; wdx = sR; } }
-      else {
-        /* not enough room side by side: stack them, older line on top */
-        const wOld = wShownAt <= vShownAt, O = wOld ? wr : vr, N = wOld ? vr : wr;
-        let oy = (N.t - g - O.h) - O.t, ny = 0;
-        if (O.t + oy < 2) { oy = 2 - O.t; ny = (O.t + oy + O.h + g) - N.t; }
-        if (wOld) { wdy = oy; vdy = ny; } else { vdy = oy; wdy = ny; }
+  function fadeW() {
+    clearTimeout(wHideT); clearTimeout(wFadeT);
+    const wb = $('bubble'); if (!wb || wb.classList.contains('hidden')) return;
+    wb.style.opacity = '0'; wFadeT = setTimeout(() => { wb.classList.add('hidden'); wb.style.opacity = ''; }, FADE + 20);
+  }
+  const hideV = () => { fadeV(); Q.v = null; };
+  const busy = () => switching || ((vVisible() || wVisible()) && performance.now() - SP.shownAt < MINSHOW);
+  /* put a line on screen; if the OTHER person's bubble is up, it fades out first, then this one appears */
+  function showNow(who, txt, ms, v) {
+    const otherUp = who === 'v' ? wVisible() : vVisible();
+    const go = () => {
+      switching = false;
+      SP.who = who; SP.shownAt = performance.now(); A.lastSay = SP.shownAt;
+      if (who === 'v') {
+        styleLikeWarrior();
+        const esc = W.esc || (s => s), vv = v || V.cur || { e: '👋', name: 'Visitor' };
+        clearTimeout(vbHide); clearTimeout(vbOff);
+        VB.innerHTML = `<span class="vb-who">${vv.e} ${esc(vv.name)}</span>${esc(txt)}`;
+        VB.classList.add('show'); placeV(true); void VB.offsetWidth; VB.classList.add('on');
+        vbHide = setTimeout(fadeV, ms); loop();
+      } else {
+        ours = true; try { if (W.UI && W.UI.say) W.UI.say(txt, ms); else W.bus.emit('say', txt); } catch (e) { } finally { ours = false; }
       }
-    }
-    if (wb) { wb.style.translate = wdx || wdy ? `${Math.round(wdx)}px ${Math.round(wdy)}px` : ''; wb.style.setProperty('--vdx', Math.round(wdx) + 'px'); }
-    if (vr) { const L = Math.round(vr.l + vdx), T = Math.round(vr.t + vdy); VB.style.left = L + 'px'; VB.style.top = T + 'px'; VB.style.setProperty('--vtail', Math.round(clamp(vr.hx - L, 12, vr.w - 12)) + 'px'); }
+    };
+    if (otherUp) { switching = true; if (who === 'v') fadeW(); else fadeV(); setTimeout(go, FADE + 40); } else go();
+  }
+  /* waiting lines take turns: whoever didn't speak last goes next; stale lines are dropped */
+  function pump() {
+    const now = performance.now();
+    ['v', 'w'].forEach(k => { if (Q[k] && now - Q[k].at > 4000) Q[k] = null; });
+    if (!Q.v && !Q.w) return;
+    if (busy()) return;
+    const k = Q.v && Q.w ? (SP.who === 'v' ? 'w' : 'v') : (Q.v ? 'v' : 'w'), p = Q[k]; Q[k] = null;
+    showNow(k, p.txt, p.ms, p.v);
+  }
+  function speakSoon(who, txt, ms, v) { Q[who] = { txt, ms, v, at: performance.now() }; loop(); pump(); }
+  const showV = (v, txt, ms) => speakSoon('v', txt, Math.max(ms || 0, readMs(txt)), v);
+  const sayW = (txt, ms) => showNow('w', txt, ms);
+
+  /* every Warrior bubble (from anywhere in the game) goes through here */
+  if (W.UI && W.UI.say) {
+    const say0 = W.UI.say;
+    W.UI.say = function (txt, ms) {
+      ms = ms || 4200;
+      if (!ours) {
+        const v = V.cur;
+        /* mid-conversation: no random chatter cutting in */
+        if (v && (v.state === 'talk' || v.state === 'enter')) return;
+        /* someone is still talking, or someone is waiting: take a turn */
+        if (busy() || vVisible() || Q.v || Q.w) { speakSoon('w', txt, Math.max(ms, readMs(txt))); return; }
+      }
+      const wb = $('bubble'); clearTimeout(wHideT); clearTimeout(wFadeT);
+      if (wb) wb.style.opacity = '';
+      const r = say0.call(this, txt, 600000);          /* the old code would hide it abruptly; we fade it ourselves */
+      SP.who = 'w'; SP.shownAt = performance.now(); A.lastSay = SP.shownAt;
+      wHideT = setTimeout(fadeW, ms);
+      loop();
+      return r;
+    };
+  }
+
+  /* visitor bubble sits above the visitor's head (smoothly follows them) */
+  let looping = false;
+  function loop() { if (!looping) { looping = true; requestAnimationFrame(frame); } }
+  function frame() {
+    if (!VB.classList.contains('show') && !V.cur && !Q.v && !Q.w) { looping = false; return; }
+    requestAnimationFrame(frame); pump(); placeV(false);
+  }
+  function placeV(snap) {
+    if (!VB.classList.contains('show')) return;
+    const cv = $('screen'); if (!cv || !cv.clientWidth) return;
+    const v = V.cur, a = v && v.anc, wrapW = cv.parentElement.clientWidth, sx = cv.clientWidth / 128, sy = cv.clientHeight / 114;
+    const hx = cv.offsetLeft + (a ? a.headX : (v ? v.x : 64)) * sx, ht = cv.offsetTop + (a ? a.top : 70) * sy, bw = VB.offsetWidth, bh = VB.offsetHeight;
+    const L = Math.round(clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6))), T = Math.round(Math.max(6, ht - bh - 14));
+    if (snap) VB.style.transition = 'none';
+    VB.style.left = L + 'px'; VB.style.top = T + 'px'; VB.style.setProperty('--vtail', Math.round(clamp(hx - L, 14, bw - 14)) + 'px');
+    if (snap) { void VB.offsetWidth; VB.style.transition = ''; }
   }
 
   /* =================== MONSTER DURING A VISIT =================== */
@@ -493,7 +537,8 @@
     if (v.state === 'talk') {
       A.x = v.lockX; A.dir = v.x > A.x ? 1 : -1; A.forced = true;
       const cur = v.script[v.step], dur = cur ? lineMs(cur) : 0;
-      if (v.step < 0 || now - v.stepT > dur) {
+      const fresh = busy() || Q.v || Q.w;
+      if ((v.step < 0 || now - v.stepT > dur) && !fresh) {
         v.step++; v.stepT = now;
         if (v.step >= v.script.length) { finishVisit(v, now); }
         else onLine(v, v.script[v.step], now, G);
@@ -523,7 +568,7 @@
   function onLine(v, ln, now, G) {
     const ms = lineMs(ln);
     v.prop = ln.prop || null; v.propT = now;
-    if (ln.who === 'v') showV(v, ln.txt, ms + 200); else sayW(ln.txt, ms + 400);
+    const rd = readMs(ln.txt, ln.long); if (ln.who === 'v') showNow('v', ln.txt, rd, v); else sayW(ln.txt, rd);
     const mid = (A.x + v.x) / 2;
     try {
       switch (ln.fx) {
