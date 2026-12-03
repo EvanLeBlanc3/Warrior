@@ -20,6 +20,7 @@
     skeleton: 5, mimic: 5, eyeball: 6, zapsnake: 6, firebird: 7, icewolf: 7, yeti: 8, dragonling: 9
   };
   const FLOAT = [];
+  let hurtAt = 0, hurtBig = false;   /* short red hit-flash (its own timer; never touches the lightning flash) */
   const power = id => W.MONSTER_POWER[id] || 3;
 
   /* 0 = no protection, 0.75 = max */
@@ -46,7 +47,7 @@
       W.Particles.burst('star', a ? a.headX : A.x, a ? a.headY : 80, Math.min(6, 1 + Math.floor(dmg / 2)), { speed: 20, life: 400 });
     } catch (e) { }
     if (W.audio) W.audio.play(dmg >= 6 ? 'hurt' : 'poke');
-    A.flash = performance.now();
+    hurtAt = performance.now(); hurtBig = dmg >= 6;
     /* big hits from grown-up monsters can injure */
     if (dmg >= 7 && !G.injured && Math.random() < .3) { G.injured = true; W.Game.log('bad', `${G.name} got hurt by ${aName(id)} and needs a Heal. 🤕`); }
     if (S.health <= 0 && !G.ko) {
@@ -80,18 +81,48 @@
     return r;
   };
 
-  /* floating "-3" damage numbers (drawn on top of the scene) */
+  /* Drawn on top of the scene: the red hit-flash and floating "-3" numbers.
+     This is the outermost wrapper, so it also repairs the canvas afterwards: if any monster drawing
+     ever fails halfway, the zoom/transparency are reset so the screen can't get stuck looking wrong. */
   const front0 = W.drawSceneFront;
   W.drawSceneFront = function (ctx, env, t) {
-    const r = front0.apply(this, arguments);
+    const m = ctx.getTransform ? ctx.getTransform() : null;
+    let r;
+    try { r = front0.apply(this, arguments); } catch (e) { console.error(e); }
+    finally { if (m) ctx.setTransform(m); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     try {
-      const now = performance.now();
-      for (let i = FLOAT.length - 1; i >= 0; i--) {
-        const f = FLOAT[i], age = now - f.t0; if (age > 1000) { FLOAT.splice(i, 1); continue; }
-        ctx.save(); ctx.scale(2, 2); ctx.globalAlpha = Math.min(1, (1000 - age) / 350); ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
-        const y = f.y - age / 70; ctx.fillStyle = '#1a0a10'; ctx.fillText(f.txt, f.x + .6, y + .6); ctx.fillStyle = '#ff4a5a'; ctx.fillText(f.txt, f.x, y); ctx.restore();
+      const now = performance.now(), age = now - hurtAt;
+      if (age >= 0 && age < 260) {                       /* quick red edge flash, gone in a quarter second */
+        const a = (hurtBig ? .32 : .2) * (1 - age / 260), W2 = ctx.canvas.width, H2 = ctx.canvas.height, e = 10;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,40,60,${a.toFixed(3)})`;
+        ctx.fillRect(0, 0, W2, e); ctx.fillRect(0, H2 - e, W2, e); ctx.fillRect(0, e, e, H2 - 2 * e); ctx.fillRect(W2 - e, e, e, H2 - 2 * e); ctx.restore();
       }
-    } catch (e) { }
+      for (let i = FLOAT.length - 1; i >= 0; i--) {
+        const f = FLOAT[i], fa = now - f.t0; if (fa > 1000 || fa < 0) { FLOAT.splice(i, 1); continue; }
+        ctx.save(); ctx.scale(2, 2); ctx.globalAlpha = Math.min(1, (1000 - fa) / 350); ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+        const y = f.y - fa / 70; ctx.fillStyle = '#1a0a10'; ctx.fillText(f.txt, f.x + .6, y + .6); ctx.fillStyle = '#ff4a5a'; ctx.fillText(f.txt, f.x, y); ctx.restore();
+      }
+    } catch (e) { } finally { if (m) ctx.setTransform(m); ctx.globalAlpha = 1; }
+    return r;
+  };
+
+  /* ---------- safety nets (run every frame) ---------- */
+  const upd1 = A.update;
+  A.update = function (now, G, env) {
+    const r = upd1.apply(this, arguments);
+    try {
+      /* the lightning flash must always be between 0 and 1 (a bad value turned the screen white) */
+      if (!(A.flash >= 0 && A.flash <= 1)) A.flash = 0;
+      /* a monster can never hang around forever: 40 s max, then it's cleared */
+      const e = En.cur;
+      if (e) {
+        if (!e._born) e._born = now;
+        const stuck = now - e._born > 40000 || !isFinite(e.x) || !isFinite(e.y) || (e.state === 'leave' && now - (e.st || e._born) > 8000) || (e.state === 'dead' && now - (e.st || e._born) > 2000);
+        if (stuck) { En.cur = null; A.forced = false; if (G && !G.ko && !G.sleeping) A.start('idle', 1500, {}, now); }
+      }
+      /* knocked out or asleep: make sure no monster is mid-fight */
+      if (e && G && (G.ko || G.sleeping) && e.state !== 'leave' && e.state !== 'dead') { e.state = 'leave'; e.st = now; }
+    } catch (err) { console.error(err); }
     return r;
   };
 
