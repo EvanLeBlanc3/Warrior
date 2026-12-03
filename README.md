@@ -2,7 +2,7 @@
 
 A Tamagotchi-style pocket pet for iPhone with a retro video-game look. A tiny warrior hatches the first time you open the app, and from then on it's up to you to raise them. Everything is hand-drawn pixel art and synthesized 8-bit sound, all made in code. There are no image or audio files, and it works offline.
 
-Current version: **v5.4**
+Current version: **v5.5**
 
 ---
 
@@ -20,7 +20,7 @@ Current version: **v5.4**
 - **Bedtime:** they sleep in a little tent with Z's floating out. Auto bedtime (10 pm–7 am) is optional.
 - **No game over:** Warriors never die. At zero health they're knocked out until you Heal them.
 
-### 🤝 Companions (new in v5.4)
+### 🤝 Companions (v5.4, expanded in v5.5)
 - **Settings → Companion** (just above Backup).
 - **Share your Warrior's DNA:** send a file through the share sheet (Messages, AirDrop, Mail, Files), copy a code, send the code as a message, or show a **QR code** on screen.
 - **Import a friend's Warrior:** scan their QR code with the in-app camera, import their file, or paste their code. A full Warrior backup code works too.
@@ -29,12 +29,12 @@ Current version: **v5.4**
 - Companions are a **snapshot**: they keep the age, stats and looks they had when shared, and never need care.
 - On the home screen they wander beside your Warrior and **crawl into the tent** at bedtime.
 - They **fight monsters with the weapon they were born with**, with their own battle lines. Young companions may hide from grown-up monsters.
-- Visitors chat with **both** of them. Lines depend on who is older or younger. If a visitor helps in a fight, they call out to the companion too.
-- They sometimes play songs on **their own instrument** with its real sound, and react to your Warrior's songs.
+- **Conversations (v5.5):** 50+ back-and-forth chats between the companion and your Warrior and 35+ group chats with visitors. Visitors talk to the companion, to your Warrior, or to both. Lines depend on who is older or younger, and some are spooky. Conversations don't repeat until most of the others have been used.
+- They sometimes play songs on **their own instrument** with its real sound, and react to your Warrior's songs. **Your Warrior's own music always comes first**: the same rules as before (energy, sleep, sickness, how often), and the companion only plays when your Warrior isn't about to.
 - They comment when you feed, water, wash, train, heal or pet your Warrior, but are never fed or trained themselves.
 - They **sit out every mini-game**.
 - Only one speech bubble is ever on screen. Tap the companion to say hi.
-- 4 new badges: Best Buds, Tag Team, Unbreakable Duo, Front Row Seat.
+- 4 badges: Best Buds, Tag Team, Unbreakable Duo, Front Row Seat.
 
 ### Little accidents (14 kinds)
 Every so often (about once every 25 minutes on the home screen) your Warrior has a mishap. It takes Health, changes how they look and move, and drains 1 Health every 10 minutes until you tap **Heal**.
@@ -151,7 +151,9 @@ Upload the changed files to GitHub, then close and reopen the app once or twice.
 | `js/help.js` | How to Play text |
 | `js/buttons.js`, `js/quiet.js`, `js/chatter.js`, `js/hitfx.js` | Button feel, quiet mini-games, extra chatter, hit indicator |
 | `js/qr.js` | QR codes: draws and reads them (offline, no libraries) |
-| `js/companion.js` | Companions: sharing, importing, behavior, conversations |
+| `js/talk.js` | Everything companions and visitors say to each other |
+| `js/companion.js` | Companions: sharing, importing, behavior |
+| `js/prices.js` | Food and drink prices (v5.5) |
 
 ### Script order in `index.html`
 Add-ons go right before `</body>`, in this order:
@@ -180,13 +182,16 @@ Add-ons go right before `</body>`, in this order:
 <script src="js/chatter.js"></script>
 <script src="js/hitfx.js"></script>
 <script src="js/qr.js"></script>
+<script src="js/talk.js"></script>
 <script src="js/companion.js"></script>
+<script src="js/prices.js"></script>
 ```
 
 ---
 
 ## Changelog (recent)
-- **v5.4:** Companions (share or import Warrior DNA by file, code or QR code; they fight, play music, sleep in the tent and join visitor conversations). Fixed an invisible, nameless monster that could spawn after v5.3.
+- **v5.5:** Scenery fixes (Castaway Island shark stays in the water, Seaside Cove boat floats on the sea, Harvest Farm barn roof right side up, Haunted Hollow roof attached). Speech bubbles move out of the way during monster fights. Many more companion and visitor conversations. Your Warrior's music always has priority over the companion's. Food and drinks cost about 60% more.
+- **v5.4:** Companions (share or import Warrior DNA by file, code or QR code). Fixed an invisible, nameless monster that could spawn after v5.3.
 - **v5.3:** No ground shadows; tougher monsters.
 - **v5.2:** New hit indicator.
 - **v5.1:** More visitor conversations, life stages, spooky talk.
