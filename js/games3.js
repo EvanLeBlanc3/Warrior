@@ -300,25 +300,26 @@
   /* =================================================================== Archery Range */
   GAMES.archery = function (E) {
     var st = E.st, H = E.H, GH = E.GH, cv = E.cv, ui = E.ui, arrows = 5, score = 0, flying = null, stuck = [], wind = 0, tgt = { x: 92, y: 38 }, t0 = performance.now(), bulls = 0, msgT = 0, msg = '';
-    st.x = 12; st.y = GH - 6; st.dir = 1; st.pose = { eyes: 'open', mouth: 'smile', armF: 2, weapon: false };
+    st.x = 12; st.y = GH - 6; st.dir = 1; st.pose = { eyes: 'open', mouth: 'smile', armF: 3, weapon: false };
+    var BX = function () { return st.x + 5; }, BY = function () { return st.y - 13; };   /* the bow is held at chest height */
     var newWind = function () { wind = Math.round(rnd(-3, 3) * 2) / 2; };
     newWind();
     ui.innerHTML = '<button class="btn gold g3big holdbtn" id="abtn">🏹 SHOOT</button><div class="muted" style="text-align:center;margin-top:8px">The arrow flies straight, but the wind pushes it up or down. Shoot when the target lines up, plus the wind. Gold center = 10!</div>';
     var upd = function () { E.hud('🏹 Arrows ' + arrows, '⭐ ' + score, '💨 Wind ' + (wind === 0 ? 'calm' : (wind > 0 ? '⬇ ' : '⬆ ') + Math.abs(wind))); }; upd();
-    function shoot() { if (flying || arrows <= 0 || !E.alive()) return; W.audio.init(); arrows--; flying = { x: 18, y: 36, t: 0, sy: 36 }; W.audio.play('swing'); st.pose = { eyes: 'open', mouth: 'o', armF: 3, weapon: false }; upd(); }
+    function shoot() { if (flying || arrows <= 0 || !E.alive()) return; W.audio.init(); arrows--; flying = { x: BX() + 6, y: BY(), t: 0, sy: 36, x0: BX() + 6, y0: BY() }; W.audio.play('swing'); st.pose = { eyes: 'open', mouth: 'o', armF: 3, weapon: false }; upd(); }
     q('#abtn', ui).onclick = shoot; cv.addEventListener('pointerdown', shoot);
     H.update = function (dt, now) {
       var k = (now - t0) / 1000; tgt.y = 38 + Math.sin(k * 1.6) * 16 + Math.sin(k * .7) * 4;
       if (msgT) msgT = Math.max(0, msgT - dt);
       if (flying) {
-        flying.t += dt; var f = Math.min(1, flying.t / 520); flying.x = 18 + (tgt.x - 18) * f; flying.y = flying.sy + wind * 2.4 * f * f;
+        flying.t += dt; var f = Math.min(1, flying.t / 520); flying.x = flying.x0 + (tgt.x - flying.x0) * f; flying.y = flying.y0 + (flying.sy - flying.y0) * f + wind * 2.4 * f * f - Math.sin(f * Math.PI) * 5; flying.a = Math.atan2((flying.sy - flying.y0) + wind * 4.8 * f - Math.cos(f * Math.PI) * 5 * Math.PI, tgt.x - flying.x0);
         if (f >= 1) {
           var d = Math.abs(flying.y - tgt.y), pts = d < 1.6 ? 10 : d < 3.6 ? 7 : d < 5.8 ? 4 : d < 8.2 ? 1 : 0;
           score += pts; if (pts === 10) { bulls++; if (bulls >= 3) W.G.totals.bull3 = 1; }
           msg = pts === 10 ? 'BULLSEYE! +10' : pts ? '+' + pts : 'Miss!'; msgT = 1100;
           if (pts) { stuck.push({ dy: flying.y - tgt.y }); W.audio.play(pts === 10 ? 'level' : 'hit'); for (var i = 0; i < (pts === 10 ? 10 : 4); i++) E.sp(pts === 10 ? 'star' : 'sparkle', tgt.x, flying.y, { vx: rnd(-16, 16), vy: rnd(-16, -2), life: 500 }); }
           else { W.audio.play('wrong'); }
-          flying = null; st.pose = { eyes: pts >= 7 ? 'happy' : 'open', mouth: pts ? 'grin' : 'frown', armF: 2, weapon: false }; newWind(); upd();
+          flying = null; st.pose = { eyes: pts >= 7 ? 'happy' : 'open', mouth: pts ? 'grin' : 'frown', armF: 3, weapon: false }; newWind(); upd();
           if (arrows <= 0) E.later(function () { E.finish(score, 50); }, 900);
         }
       }
@@ -341,9 +342,15 @@
       stuck.forEach(function (s) { var y = tgt.y + s.dy; R(c, tgt.x - 7, y - .3, 7, .6, '#8a5a30'); R(c, tgt.x - 8, y - 1, 1.5, 2, '#ff4a4a'); });
     };
     H.drawFront = function (c, now) {
-      var bx = st.x + 4, by = st.y - 16; for (var j = -6; j <= 6; j += .5) R(c, bx + Math.cos(j / 6 * 1.2) * 3 - 1, by + j, .7, .5, '#8a5a30'); LN(c, bx - 1, by - 6, bx - 1 - (flying ? 0 : 2), by, '#f4ecd8', .3); LN(c, bx - 1 - (flying ? 0 : 2), by, bx - 1, by + 6, '#f4ecd8', .3);
-      if (!flying && arrows > 0) { R(c, bx - 3, 35.7, 11, .6, '#8a5a30'); R(c, bx + 8, 35.4, 1.5, 1.2, '#c8c8d0'); }
-      if (flying) { R(c, flying.x - 9, flying.y - .3, 10, .6, '#8a5a30'); R(c, flying.x + 1, flying.y - .6, 1.6, 1.2, '#c8c8d0'); R(c, flying.x - 10, flying.y - 1, 1.6, 2, '#ff4a4a'); }
+      var bx = BX(), by = BY(), pull = !flying && arrows > 0 ? 2.5 : 0;
+      /* aim guide: the height arrows fly toward (before the wind pushes them) */
+      c.globalAlpha = .35; for (var gx = tgt.x - 16; gx < tgt.x - 5; gx += 2) R(c, gx, 35.8, 1, .4, '#ffffff'); c.globalAlpha = 1;
+      /* bow: curved limb, leather grip, string pulled back while an arrow is nocked */
+      for (var j = -7; j <= 7; j += .5) { var bend = Math.cos(j / 7 * 1.25) * 3; R(c, bx + bend - .4, by + j, .9, .6, Math.abs(j) < 1.5 ? '#4a2c14' : '#8a5a30'); R(c, bx + bend - .4, by + j, .4, .6, '#c08a50'); }
+      R(c, bx + .6, by - 7.4, 1, 1, '#d8a840'); R(c, bx + .6, by + 6.8, 1, 1, '#d8a840');
+      LN(c, bx - .2, by - 7, bx - .2 - pull, by, '#f4ecd8', .35); LN(c, bx - .2 - pull, by, bx - .2, by + 7, '#f4ecd8', .35);
+      if (!flying && arrows > 0) { R(c, bx - pull - .5, by - .3, 10 + pull, .6, '#8a5a30'); R(c, bx + 9.5, by - .7, 1.8, 1.4, '#c8c8d0'); R(c, bx - pull - 1.5, by - 1, 1.6, .7, '#ff4a4a'); R(c, bx - pull - 1.5, by + .3, 1.6, .7, '#ff4a4a'); }
+      if (flying) { var ca = Math.cos(flying.a || 0), sa = Math.sin(flying.a || 0); LN(c, flying.x - ca * 9, flying.y - sa * 9, flying.x, flying.y, '#8a5a30', .6); R(c, flying.x - .2, flying.y - .6, 1.8, 1.2, '#c8c8d0'); R(c, flying.x - ca * 9.5 - .8, flying.y - sa * 9.5 - .8, 1.6, .7, '#ff4a4a'); R(c, flying.x - ca * 9.5 - .8, flying.y - sa * 9.5 + .3, 1.6, .7, '#ff4a4a'); }
       if (msgT) { c.globalAlpha = Math.min(1, msgT / 300); c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillStyle = '#1a1028'; c.fillText(msg, 57.5, 12.5); c.fillStyle = msg.indexOf('BULL') === 0 ? '#ffd84a' : '#ffffff'; c.fillText(msg, 57, 12); c.globalAlpha = 1; }
     };
   };

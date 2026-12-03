@@ -1,4 +1,5 @@
-/* Warrior — passing visitors (v4.8)
+/* Warrior — passing visitors (v5.0: quicker replies, drawn ♀/♂ name icons)
+   (v4.8)
    Villagers and warriors of every race wander by, hang out with your Warrior, then walk off.
    Every visitor looks different (random race, gender, age, hair, armor, colors).
    v4.8:
@@ -28,10 +29,10 @@
     { id: 'constantly', name: 'Constantly', gap: 50e3, hint: 'about every minute' }
   ];
   W.VISIT_LEN = [
-    { id: 'short', name: 'Short', sec: 24, max: 1, hint: 'about 30 seconds' },
-    { id: 'normal', name: 'Normal', sec: 40, max: 3, hint: 'about 45 seconds' },
-    { id: 'long', name: 'Long', sec: 62, max: 5, hint: 'about a minute' },
-    { id: 'extra', name: 'Extra long', sec: 95, max: 8, hint: 'about 1½ minutes' }
+    { id: 'short', name: 'Short', sec: 16, max: 1, hint: 'about 20 seconds' },
+    { id: 'normal', name: 'Normal', sec: 28, max: 3, hint: 'about 30 seconds' },
+    { id: 'long', name: 'Long', sec: 44, max: 5, hint: 'about 45 seconds' },
+    { id: 'extra', name: 'Extra long', sec: 70, max: 8, hint: 'about a minute' }
   ];
   const ROLES = [
     { n: 'baker', e: '🥖', item: 'baguette', gift: 'a warm loaf of bread' }, { n: 'farmer', e: '🌾', item: 'turnip', gift: 'a crunchy apple' },
@@ -39,7 +40,7 @@
     { n: 'fisher', e: '🎣', item: 'fish', gift: 'a fresh fish' }, { n: 'blacksmith', e: '⚒️', item: 'hammer', gift: 'a lucky horseshoe' },
     { n: 'healer', e: '🌿', item: 'herb pouch', gift: 'a pouch of healing herbs' }, { n: 'scholar', e: '📚', item: 'big book', gift: 'a book of tales' },
     { n: 'traveler', e: '🎒', item: 'walking stick', gift: 'a seashell from far away' }, { n: 'gardener', e: '🌻', item: 'watering can', gift: 'a sunflower' },
-    { n: 'mail carrier', e: '✉️', item: 'parcel', gift: 'a postcard' }, { n: 'kid', e: '🧒', item: 'pebble', gift: 'a cool rock', kid: true }
+    { n: 'mail carrier', e: '✉️', item: 'parcel', gift: 'a postcard' }, { n: 'kid', e: '🪁', item: 'pebble', gift: 'a cool rock', kid: true }
   ];
   const NAMES = ['Pip', 'Bramble', 'Odo', 'Mira', 'Tobias', 'Fern', 'Grizzle', 'Lark', 'Juniper', 'Hollis', 'Quill', 'Rosie', 'Thane', 'Wren', 'Bolt', 'Clover', 'Dax', 'Ember', 'Fizz', 'Gus', 'Hazel', 'Ivo', 'Jasper', 'Kip', 'Lulu', 'Mungo', 'Nell', 'Ozzie', 'Pebble', 'Ragna', 'Sprout', 'Tilda', 'Ulf', 'Vera', 'Wally', 'Yara', 'Zed', 'Barnaby', 'Cosmo', 'Daisy', 'Elric', 'Fable', 'Gwen', 'Hob', 'Iris', 'Jinx', 'Kestrel', 'Moss', 'Nimbus', 'Opal', 'Percy', 'Rook', 'Saffron', 'Tumble', 'Willa'];
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
@@ -137,7 +138,7 @@
     const rc = (W.RACES[race] || {}).name || race;
     const ins = (W.INSTRUMENTS && W.INSTRUMENTS.length) ? pick(W.INSTRUMENTS) : null;
     return {
-      dna, age, warrior, role, race: rc, raceId: race, name: pick(NAMES), e: warrior ? '⚔️' : role.e, kid: !!(role && role.kid),
+      dna, age, warrior, role, race: rc, raceId: race, name: pick(NAMES), e: warrior ? '⚔️' : role.e, kid: !!(role && role.kid), gender, sym: Math.random() < .5,
       title: warrior ? `${rc} warrior` : `${rc} ${role.n}`, ins: ins ? ins.id : null, insName: ins ? ins.name.toLowerCase() : 'flute',
       wpnName: wpn.name.toLowerCase(), item: warrior ? wpn.name.toLowerCase() : role.item,
       traits: Math.random() < .3 && W.TRAITS ? [pick(Object.keys(W.TRAITS))] : [], build: Math.floor(rnd(-1, 2))
@@ -300,8 +301,9 @@
      Only ONE bubble is ever on screen. A line stays up long enough to read (based on its length),
      fades out, there's a short pause, then the other person answers. Nobody talks over anybody:
      if someone tries to speak while the other bubble is still fresh, they wait their turn. */
-  const FADE = 350, GAP = 300, MINSHOW = 2000;
-  const readMs = (txt, long) => long ? 4400 : clamp(1800 + String(txt).length * 55, 2600, 6500);
+  const FADE = 300, GAP = 200, MINSHOW = 1200;
+  /* v5.0: each reply stays up about 1.5 s less than before (still long enough to read) */
+  const readMs = (txt, long) => long ? 3000 : clamp(350 + String(txt).length * 52, 1500, 5000);
   const VB = document.createElement('div'); VB.id = 'vbubble';
   let vbHide = 0, vbOff = 0, styled = false, wHideT = 0, wFadeT = 0, ours = false;
   const SP = { who: null, shownAt: 0 };
@@ -311,6 +313,8 @@
     st.textContent = [
       '#vbubble{position:absolute;z-index:6;display:none;width:max-content;max-width:64%;pointer-events:none;background:#e2f6ec;color:#1d2a24;border:3px solid #1f6a4c;border-radius:10px;box-shadow:0 3px 0 rgba(10,30,20,.4);opacity:0;transition:opacity .35s ease,left .15s linear,top .15s linear}',
       '#vbubble.show{display:block}', '#vbubble.on{opacity:1;transition:opacity .22s ease-out,left .15s linear,top .15s linear}',
+      '#vbubble .vb-sym{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.18em}#vbubble .vb-sym path,#vbubble .vb-sym circle{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
+      '#vbubble .vb-sym.f *{stroke:#d8407a}#vbubble .vb-sym.m *{stroke:#2a7ad8}',
       '#vbubble .vb-who{display:block;font-size:.78em;font-weight:900;color:#1f7a55;letter-spacing:.2px;margin-bottom:1px;white-space:nowrap}',
       '#vbubble::before,#vbubble::after{content:"";position:absolute;left:var(--vtail,50%);width:0;height:0;border-style:solid;border-color:transparent}',
       '#vbubble::before{bottom:-11px;margin-left:-9px;border-width:11px 9px 0;border-top-color:#1f6a4c}',
@@ -321,6 +325,13 @@
     ].join('\n');
     document.head.appendChild(st);
   })();
+  /* name tag icon: a drawn ♀ / ♂ symbol for about half of visitors, otherwise an icon for what they do */
+  function badge(v) {
+    if (v && v.sym && v.gender) return v.gender === 'female'
+      ? '<svg class="vb-sym f" viewBox="0 0 16 16" aria-label="female"><circle cx="8" cy="6" r="4.2"/><path d="M8 10.2V15M5.4 12.8h5.2"/></svg>'
+      : '<svg class="vb-sym m" viewBox="0 0 16 16" aria-label="male"><circle cx="6.4" cy="9.6" r="4.2"/><path d="M9.4 6.6L14.4 1.6M10.2 1.6h4.2v4.2"/></svg>';
+    return (v && v.e) || '👋';
+  }
   function styleLikeWarrior() {
     if (styled) return; const wb = $('bubble'); if (!wb) return; styled = true;
     const cs = getComputedStyle(wb);
@@ -352,7 +363,7 @@
         styleLikeWarrior();
         const esc = W.esc || (s => s), vv = v || V.cur || { e: '👋', name: 'Visitor' };
         clearTimeout(vbHide); clearTimeout(vbOff);
-        VB.innerHTML = `<span class="vb-who">${vv.e} ${esc(vv.name)}</span>${esc(txt)}`;
+        VB.innerHTML = `<span class="vb-who">${badge(vv)} ${esc(vv.name)}</span>${esc(txt)}`;
         VB.classList.add('show'); placeV(true); void VB.offsetWidth; VB.classList.add('on');
         vbHide = setTimeout(fadeV, ms); loop();
       } else {

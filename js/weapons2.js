@@ -166,6 +166,8 @@
   document.head.appendChild(st);
 
   /* ---------- 3. hold the chosen weapon while fighting ---------- */
+  const WEAPON_GAMES = ['draw', 'duel', 'splat'];
+  if (W.MG && W.MG.open && !W.MG.open._tracked) { const op0 = W.MG.open; W.MG.open = function (id) { W._mgId = id; return op0.apply(this, arguments); }; W.MG.open._tracked = true; }
   const fighting = () => { const e = W.Enemies && W.Enemies.cur, G = W.G; return !!(e && G && !G.sleeping && !G.ko && (e.state === 'fight' || (e.state === 'standoff' && e.brave) || (e.state === 'enter' && false))); };
   let inFight = false;
   const pw0 = W.paintWeapon;
@@ -175,7 +177,11 @@
   };
   const dw0 = W.drawWarrior;
   if (dw0) W.drawWarrior = function (ctx, dna, o) {
-    const fight = o && !o.lying && W.Anim && o.pose === W.Anim.pose && fighting();
+    /* v5.0: also while training / swinging at home, and in mini-games that use a weapon (Quick Draw, Dummy Duel, Slime Splat) */
+    const G = W.G, A = W.Anim, mg = document.querySelector('#overlay-root .mg-screen');
+    const home = !mg && A && o && o.pose === A.pose && (fighting() || ['train', 'swing'].includes(A.act));
+    const game = !!(mg && G && dna === G.dna && WEAPON_GAMES.includes(W._mgId) && o.pose && o.pose.weapon !== false);
+    const fight = o && !o.lying && !(o.pose && o.pose.instrument && !home) && (home || game);
     if (!fight) return dw0.apply(this, arguments);
     const pose = Object.assign({}, o.pose); delete pose.instrument; delete pose.prop; pose.weapon = true;
     inFight = true;
