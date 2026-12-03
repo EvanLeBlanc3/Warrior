@@ -1,4 +1,4 @@
-/* Warrior — passing visitors (v5.0: quicker replies, drawn ♀/♂ name icons)
+/* Warrior — passing visitors (v5.1: more conversations, life stages, spooky talk; v5.0: quicker replies, drawn ♀/♂ name icons)
    (v4.8)
    Villagers and warriors of every race wander by, hang out with your Warrior, then walk off.
    Every visitor looks different (random race, gender, age, hair, armor, colors).
@@ -54,6 +54,78 @@
     byeBack: ["Bye! Come back soon!", "See ya!", "Take care, {them}!", "Safe travels!", "Bye bye!", "Don't be a stranger!", "Visit again sometime!", "Bring snacks next time!"],
     filler: ["So, anyway…", "Oh! Also…", "Hey, guess what?", "Ooh, that reminds me…", "Wanna know something?", "Okay, okay, one more thing!"]
   };
+
+  /* =================== v5.1: MORE TALK, LIFE STAGES, SPOOKY STUFF =================== */
+  /* the Warrior's life stage changes how visitors greet them and how the Warrior answers */
+  const stageOf = G => { const a = (G && G.age) || 0; return a < 4 ? 'baby' : a < 12 ? 'kid' : a < 25 ? 'teen' : a < 60 ? 'adult' : 'elder'; };
+  W.lifeStage = stageOf;
+  const HI_TO = {
+    baby: ["Well, look who just hatched!", "Hello there, young one!", "A brand-new warrior! Welcome to the world!", "You must be new around here.", "Hello, little hero!"],
+    kid: ["Hey, kiddo! Practicing your sword moves?", "Hi there, young adventurer!", "Look how big you're getting!", "Hey squirt! Wanna hear something cool?"],
+    teen: ["Hey! You're turning into a real warrior.", "Oh, it's you! Getting tall, huh?", "Yo! Heard you've been training hard.", "Hey there, rising star!"],
+    adult: ["Greetings, warrior. Your reputation precedes you.", "Ah, the hero of these parts!", "Good to see a seasoned fighter around here.", "Hail, champion!"],
+    elder: ["Greetings, honored elder.", "Ah, the legend himself! Or herself!", "Wise one, may I sit with you a while?", "Grandmaster! It's an honor."]
+  };
+  const HIBACK_BY = {
+    baby: ["Hi! I'm {me}! I'm new!", "Hello! Are you a friend?", "Hi! I just learned to walk!", "A visitor! Hello!", "Hi! Everything here is so exciting!"],
+    kid: ["Hi! Wanna see my sword?", "Hey! I'm gonna be the best warrior ever!", "Hi! Are you here to play?", "Hiya! I lost a tooth today!"],
+    teen: ["Oh, uh, hey. What's up?", "Sup. Nice day for it.", "Hey! Don't tell anyone, but I'm kinda bored.", "Oh hey! Perfect timing!"],
+    adult: ["Well met, friend. What news?", "Welcome, traveler. Rest your feet.", "Ah, good to see a friendly face.", "Greetings! The road treat you well?"],
+    elder: ["Ah, a visitor. Sit, sit. My knees thank you.", "Welcome, young one. Mind the cane.", "Hello, dear. Back in my day, nobody visited.", "Mm? Oh! Company! Wonderful."]
+  };
+  const BYEBACK_BY = {
+    baby: ["Bye! Come back soon!", "Wait, already? Okay, bye!", "Bye! I'll be bigger next time!", "Visit again, okay?"],
+    kid: ["Bye! Next time bring a dragon!", "See ya! I'll be stronger next time!", "Bye! Don't forget me!"],
+    teen: ["Later!", "Catch you around.", "Peace out!", "Yeah, see ya. That was actually fun."],
+    adult: ["Safe roads, friend.", "May your travels be kind.", "Until we meet again.", "Take care out there."],
+    elder: ["Go gently, child.", "Visit an old warrior again soon.", "Off you go. And wear a scarf!", "Farewell. Mind the potholes; they've grown."]
+  };
+  /* life-stage chats: [visitor line, Warrior answer] */
+  const LIFE_TALK = {
+    baby: [["Have you learned to hold a sword yet?", "Almost! It's heavier than it looks."], ["Are you tired, young one?", "No! …Maybe a little."], ["What's your favorite thing so far?", "Snacks. And exploring. Mostly snacks."], ["What do you want to do when you're older?", "Everything! Starting with dragons."], ["You're very brave for someone so small.", "Thanks! I'm working on it."]],
+    kid: [["What do you want to be when you grow up?", "A dragon slayer! Or a baker. Maybe both."], ["Did you finish your chores?", "…Define 'finish'."], ["How many monsters have you beaten?", "{monsters}! Write it down!"], ["Are you scared of the dark?", "Nope! …Can you stay till sunrise though?"], ["Can you whistle yet?", "*fwoosh* …almost!"]],
+    teen: [["Got any big plans?", "Gonna explore past the mountains. Don't tell anyone."], ["You seem a bit grumpy today.", "I'm not grumpy. I'm brooding. It's different."], ["Thinking about your future?", "Every day. It's kind of a lot."], ["Do you have a crush on anyone?", "WHAT? No! …Maybe. Don't ask."], ["Still training every day?", "Gotta beat my old record."]],
+    adult: [["How's the warrior life treating you?", "Busy. Monsters don't take days off."], ["Do you ever miss being young?", "Sometimes. I miss the naps most."], ["Any advice for a new adventurer?", "Pack snacks. Then pack more snacks."], ["You've become quite the protector.", "Someone has to keep this place safe."], ["What's the toughest fight you've had?", "A dragon. Or my laundry. Hard to say."]],
+    elder: [["Tell me about the old days!", "Ah… the old days. We fought dragons uphill. Both ways."], ["What's the secret to a long life?", "Good friends, warm soup, and never trusting a mimic."], ["Do you still swing that {weapon}?", "Every morning. Slower, but still."], ["You've seen so much.", "Seen a lot, forgotten more. Mostly names."], ["Who taught you to fight?", "An old master. Bald as an egg. Fierce as a storm."]]
+  };
+  const MORE_TALK = [
+    ["The baker's oven exploded again.", "Third time this week!"], ["I found a coin that glows at night.", "Glowing coins are either lucky or cursed. Fun!"],
+    ["There's a frog in the well that only croaks in rhymes.", "What does it say?!"], ["My boots squeak when I lie.", "…Are they squeaking right now?"],
+    ["I tried to tame a goose.", "Who won?", ], ["The river froze into a perfect slide.", "Race you down it!"],
+    ["Someone painted the castle pink overnight.", "Honestly? Improvement."], ["I can juggle three eggs. Usually.", "Usually?"],
+    ["A crow follows me everywhere.", "Maybe it's your bodyguard."], ["I saw a rainbow at night once.", "A moonbow! Those are rare!"],
+    ["My grandpa swears he arm-wrestled a bear.", "Did the bear agree to it?"], ["The wind stole my hat again.", "The wind has a hat collection, I swear."],
+    ["I heard the mountains hum at sunrise.", "Mountains singing? I'd listen to that."], ["My dog dug up an old helmet!", "Ooh, any treasure inside?"],
+    ["The traveling circus is coming to town!", "I want to see the fire juggler!"], ["Ever tasted snow candy?", "Every winter. Best treat ever."]
+  ];
+  /* spooky (night, fog, storms, or haunted places) */
+  const SPOOKY = [
+    ["Did you hear that? Something's breathing in the bushes.", "…That was me. I think. Probably."],
+    ["They say a headless knight walks this road at midnight.", "Then let's be home by eleven."],
+    ["The old well whispers names at night. Last night it whispered yours.", "W-what did it say about me?!"],
+    ["I saw a lantern floating over the swamp. No one was holding it.", "Nope. Not going near there."],
+    ["My candle went out by itself… three times.", "Let's light all the candles. ALL of them."],
+    ["Have you noticed the shadows here move a little slower than we do?", "…I'm going to stop looking at my shadow now."],
+    ["Something scratched at my door last night. Just once.", "Only once? That's somehow worse."],
+    ["There's a house in the woods with fresh footprints going in… and none coming out.", "Let's not visit that house."],
+    ["The crows stopped singing. They always do before something comes.", "Something… like what?"],
+    ["I keep hearing a lullaby, but nobody in town sings it.", "That's… really creepy, actually."]
+  ];
+  const GHOST_STORIES = [
+    ["Long ago, a knight guarded this very spot…", "…he never left. Some nights you can hear his armor creak.", "*looks around nervously*"],
+    ["There once was a girl who whistled at the moon…", "…and the moon whistled back.", "I'm never whistling again."],
+    ["A traveler found a door in a hill…", "…he knocked, and something knocked back from inside.", "Did he open it?! Wait, don't tell me."],
+    ["In the old mill, the wheel turns on windless nights…", "…and you can hear grinding. But there's no grain.", "*shivers* Spooky…"],
+    ["A shepherd counted his sheep one night…", "…there was one extra. It had no face.", "NOPE. Nope nope nope."]
+  ];
+  const ADVICE = {
+    baby: ["Always share your snacks… unless they're cookies.", "Hugs fix most things.", "Naps are a superpower."],
+    kid: ["Brave doesn't mean not scared. It means trying anyway.", "Never trust a smiling goblin.", "Practice every day, even a little."],
+    teen: ["It's okay not to have it all figured out.", "Real friends show up when it storms.", "Your mistakes don't define you. Your next steps do."],
+    adult: ["Protect the small ones. They'll protect the world later.", "Rest is part of training.", "A good warrior knows when NOT to fight."],
+    elder: ["Teach what you know. That's how you live forever.", "Every scar is a story. Tell the good ones.", "Slow down. The view is better."]
+  };
+  const STAGE_REPLY_TO_ADVICE = { baby: ["Okay! I'll remember that."], kid: ["Got it! Writing that down. In my head."], teen: ["…Yeah. That actually helps."], adult: ["Wise words. I'll remember them."], elder: ["Heh. I told someone that once, too."] };
   const TALK = [
     ["Did you hear? The {role2} found a giant turnip.", "A GIANT turnip?! Amazing."], ["I'm off to the market. Need anything?", "Maybe a snack… or ten."],
     ["I heard there's a dragon nearby…", "Dragons don't scare me! …much."], ["Your armor is so shiny!", "Thanks! I polish it every day!"],
@@ -182,6 +254,12 @@
     bow: { w: 1.4, ok: v => v.warrior, verb: 'bowed to each other', run: (v, x) => [x.V(pick(["*bows politely*", "Honored to meet a fellow warrior.", "May your blade stay sharp."]), 'bow', { lp: 'bow' }), x.W(pick(["*bows back*", "The honor is mine.", "And may your shield stay strong."]), 'bow')] },
     compare: { w: 1.6, ok: v => v.warrior, verb: 'compared weapons', run: (v, x) => [x.V(`Check out my ${v.wpnName}!`, 'ready', { lp: 'look' }), x.W("Nice! Here's my {weapon}!", 'ready', { lp: 'look' }), x.V(pick(["Ooh, well balanced!", "That's seen some battles!", "Fine craftsmanship!"]), 'talk')] },
     teach: { w: 1.3, ok: (v, G) => v.warrior && (G.age || 0) >= 3, verb: 'learned a new move', run: (v, x) => [x.V("Want to learn my spinning slash?", 'talk'), x.V("Watch: spin, step, SLASH!", 'spar', { lp: 'look' }), x.W("Spin, step… SLASH!", 'spar', { fx: 'spar' }), x.V("You're a natural!", 'clap')] },
+
+    lifetalk: { w: 3, verb: 'had a good talk', run: (v, x) => { const t = pick(LIFE_TALK[stageOf(x.G)]); return [x.V(t[0], 'talk'), x.W(t[1], stageOf(x.G) === 'baby' ? 'cheer' : 'talk')]; } },
+    smalltalk: { w: 2.5, verb: 'caught up on news', run: (v, x) => { const t = pick(MORE_TALK); return [x.V(t[0], 'talk'), x.W(t[1], 'talk')]; } },
+    spooky: { w: 2.5, ok: (v, G, env) => env.night || env.kind === 'fog' || env.kind === 'storm' || /haunt|manor|grave|lair|grotto/i.test(String(G.landscape || '')), verb: 'got a little spooked', run: (v, x) => { const t = pick(SPOOKY); return [x.V(t[0], 'whisper', { near: true, lp: 'scared' }), x.W(t[1], 'scared', { near: true })]; } },
+    ghoststory: { w: 1.6, ok: (v, G, env) => env.night || env.kind === 'fog' || env.kind === 'storm', verb: 'told ghost stories', run: (v, x) => { const s = pick(GHOST_STORIES); return [x.V(s[0], 'whisper', { lp: 'listen' }), x.V(s[1], 'whisper', { lp: 'scared' }), x.W(s[2], 'scared')]; } },
+    advice: { w: 1.4, verb: 'shared some wisdom', run: (v, x) => { const st = stageOf(x.G), older = v.age > (x.G.age || 0); if (older) return [x.V("Can I give you some advice?", 'talk'), x.V(pick(ADVICE[st]), 'talk', { lp: 'listen' }), x.W(pick(STAGE_REPLY_TO_ADVICE[st]), 'talk')]; return [x.W("Want some advice from me?", 'talk'), x.W(pick(ADVICE[st]), 'talk', { lp: 'listen' }), x.V(pick(["Wow, thanks!", "I'll remember that!", "You're so wise!"]), 'cheer')]; } },
     warstory: { w: 1.4, ok: v => v.warrior, verb: 'swapped battle stories', run: (v, x) => { const s = pick([["I once fought a yeti on a frozen lake.", "Did the ice crack?!"], ["A mimic tried to eat my boots last week.", "Mimics are the worst!"], ["I outran a swarm of angry bees.", "Bees are the real bosses."], ["I beat a skeleton at chess.", "Skeletons play chess?!"]]); return [x.V(s[0], 'talk', { lp: 'listen' }), x.W(s[1], 'talk'), x.V("True story!", 'cheer')]; } }
   };
   /* extra effects at the end of a visit, by activity */
@@ -200,7 +278,7 @@
     const x = { V: mk('v'), W: mk('w'), G, env };
     const len = W.VISIT_LEN.find(l => l.id === ((G.settings && G.settings.visitLen) || 'normal')) || W.VISIT_LEN[1];
     const sad = G.stats.sadness > 60 || G.stats.happiness < 25;
-    const s = [x.V(pick(L.hi), 'wave', { lp: 'wave' }), x.W(pick(sad ? L.hiBackSad : L.hiBack), 'wave')];
+    const st = stageOf(G), s = [x.V(pick(Math.random() < .55 ? HI_TO[st] : L.hi), 'wave', { lp: 'wave' }), x.W(pick(sad ? L.hiBackSad : Math.random() < .65 ? HIBACK_BY[st] : L.hiBack), 'wave')];
     const used = new Set(), acts = [];
     let ms = s.reduce((a, l) => a + lineMs(l), 0);
     while (acts.length < len.max) {
@@ -214,7 +292,7 @@
       lines.forEach(l => { l.act = k; s.push(l); ms += lineMs(l); });
       if (ms >= len.sec * 1000 - 3500) break;
     }
-    s.push(x.V(pick(L.bye), 'wave', { lp: 'wave' }), x.W(pick(L.byeBack), 'wave'));
+    s.push(x.V(pick(L.bye), 'wave', { lp: 'wave' }), x.W(pick(Math.random() < .65 ? BYEBACK_BY[st] : L.byeBack), 'wave'));
     v.acts = acts; v.len = len;
     return s;
   }
@@ -427,8 +505,8 @@
 
   /* =================== MONSTER DURING A VISIT =================== */
   const BATTLE = {
-    warrior: ["A {m}! I'll take the flank!", "Back to back, {me}!", "Finally, some action!", "Draw your {weapon}!", "Not on my watch, {m}!"],
-    villager: ["A {m}?! I'll help!", "Get away from my friend!", "I've got a {item} and I'm not afraid to throw it!", "Leave {me} alone, you {m}!"],
+    warrior: ["Steel out, {me}! Here it comes!", "I've fought worse. Probably.", "Don't let it flank you!", "A {m}! I'll take the flank!", "Back to back, {me}!", "Finally, some action!", "Draw your {weapon}!", "Not on my watch, {m}!"],
+    villager: ["I'm just a {item} person but I'll FIGHT!", "Somebody help! Oh wait, that's us!", "Shoo! SHOO!", "A {m}?! I'll help!", "Get away from my friend!", "I've got a {item} and I'm not afraid to throw it!", "Leave {me} alone, you {m}!"],
     kid: ["Eek! A {m}! …I'll throw pebbles!", "I'm helping! I'm HELPING!", "Go away, meanie!"]
   };
   const HITL = { warrior: ["Take that!", "Hyah!", "Got 'em!", "Ha!"], villager: ["Bonk!", "Eat {item}!", "Bullseye!", "Ha!"], kid: ["Pew pew!", "Got it!", "Bonk!"] };
