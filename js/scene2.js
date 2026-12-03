@@ -206,9 +206,9 @@
     /* barn + silo */
     const bx = 22, by = HZ + 34;
     R(c, bx, by - 36, 62, 36, T('#b8342a')); for (let k = 0; k < 62; k += 4) R(c, bx + k, by - 36, 1, 36, T('#9a2a22')); R(c, bx, by - 36, 62, 1, T('#d85a4a')); R(c, bx, by - 1, 62, 1, T('#7a1e1a'));
-    for (let j = 0; j < 22; j++) { const w = 70 - j * 1.5; R(c, bx + 31 - w / 2, by - 58 + j, w, 1, j % 5 === 0 ? T('#7a7a8a') : j > 14 ? T('#4a4a5a') : T('#5a5a6c')); } R(c, bx - 5, by - 36, 72, 2, T('#e8e0d0'));
+    for (let j = 0; j < 22; j++) { const w = 24 + j * 46 / 21;   /* v5.5: narrow at the peak, wide at the eaves (was upside down) */ R(c, bx + 31 - w / 2, by - 58 + j, w, 1, j % 5 === 0 ? T('#7a7a8a') : j > 14 ? T('#4a4a5a') : T('#5a5a6c')); } R(c, bx - 5, by - 36, 72, 2, T('#e8e0d0'));
     R(c, bx + 22, by - 26, 18, 26, T('#e8e0d0')); R(c, bx + 24, by - 24, 14, 24, T('#c8362c')); line(c, bx + 24, by - 24, bx + 38, by, T('#e8e0d0'), 1.6); line(c, bx + 38, by - 24, bx + 24, by, T('#e8e0d0'), 1.6);
-    R(c, bx + 27, by - 50, 8, 8, lit ? '#ffd46a' : T('#3a2a2a')); R(c, bx + 27, by - 50, 8, 1, T('#e8e0d0')); R(c, bx + 27, by - 46, 8, 1, T('#e8e0d0')); R(c, bx + 31, by - 50, 1, 8, T('#e8e0d0')); if (snow) R(c, bx - 5, by - 59, 72, 2, '#f6faff');
+    R(c, bx + 27, by - 50, 8, 8, lit ? '#ffd46a' : T('#3a2a2a')); R(c, bx + 27, by - 50, 8, 1, T('#e8e0d0')); R(c, bx + 27, by - 46, 8, 1, T('#e8e0d0')); R(c, bx + 31, by - 50, 1, 8, T('#e8e0d0')); if (snow) for (let j = 0; j < 22; j += 3) { const w = 24 + j * 46 / 21; R(c, bx + 31 - w / 2, by - 59 + j, w, 1, '#f6faff'); }
     R(c, bx + 66, by - 60, 16, 60, T('#aab4c4')); R(c, bx + 66, by - 60, 3, 60, T('#d4dce8')); R(c, bx + 78, by - 60, 4, 60, T('#7a8498')); for (let j = 6; j < 60; j += 8) R(c, bx + 66, by - 60 + j, 16, 1, T('#7a8498')); ellipse(c, bx + 74, by - 61, 8, 5, T('#7a8498')); ellipse(c, bx + 73, by - 62, 7, 4, T('#9aa4b8')); P.vane = { x: bx + 31, y: by - 66 }; R(c, bx + 31, by - 66, 1, 8, T('#3a3a3a'));
     /* hills & fields */
     ellipse(c, 150, HZ + 34, 130, 10, T(pk(E, '#6ec062', '#b8b050', '#52967a', '#e8eff7'), .1));
@@ -248,12 +248,12 @@
     ellipse(c, 78, HZ + 22, 100, 26, T('#2e2a3e', .1)); ellipse(c, 78, HZ + 18, 82, 14, T(snow ? '#d0d8e6' : '#3a3650', .1));
     const mx = 40, my = HZ + 20, wallc = '#3e3552', wallL = '#5a4e74', win = lit ? '#ffd46a' : '#1a1624';
     R(c, mx, my - 44, 80, 44, T(wallc)); R(c, mx, my - 44, 80, 1, T(wallL)); R(c, mx + 70, my - 44, 10, 44, T('#2e2842'));
-    for (let j = 0; j < 16; j++) { const w = 26 + j * 4.6; R(c, mx + 40 - w / 2, my - 60 + j - 14, w, 1, j > 12 ? T('#1e1a2c') : j < 2 ? T('#4a4264') : T('#2c2640')); } R(c, mx + 22, my - 78, 6, 20, T('#2e2842')); R(c, mx + 21, my - 79, 8, 2, T('#3e3658')); R(c, mx + 56, my - 70, 6, 16, T('#2e2842')); R(c, mx + 55, my - 71, 8, 2, T('#3e3658'));
+    for (let j = 0; j < 16; j++) { const w = 26 + j * 4.6; R(c, mx + 40 - w / 2, my - 60 + j, w, 1, j > 12 ? T('#1e1a2c') : j < 2 ? T('#4a4264') : T('#2c2640')); } R(c, mx + 22, my - 68, 6, 14, T('#2e2842')); R(c, mx + 21, my - 69, 8, 2, T('#3e3658')); R(c, mx + 56, my - 64, 6, 12, T('#2e2842')); R(c, mx + 55, my - 65, 8, 2, T('#3e3658'));   /* v5.5: roof now sits on the walls */
     for (let j = 0; j < 18; j++) { const w = 2 + j * 1.25; R(c, mx - 10 + 11 - w / 2, my - 80 + j, w, 1, j % 5 === 4 ? T('#1e1a2c') : T('#2c2640')); } R(c, mx + .7, my - 94, 1.5, 14, T('#1e1a2c')); R(c, mx - 1, my - 96, 5, 2, T('#1e1a2c'));
     R(c, mx - 10, my - 62, 22, 34, T(wallc)); R(c, mx - 10, my - 62, 22, 1, T(wallL)); R(c, mx - 5, my - 52, 6, 9, win); R(c, mx - 5, my - 52, 6, 1, T('#14101c')); R(c, mx - 3, my - 52, 1, 9, T('#14101c'));
     for (let r2 = 0; r2 < 2; r2++) for (let k = 0; k < 4; k++) { const wx = mx + 10 + k * 16, wy = my - 38 + r2 * 18; R(c, wx, wy, 7, 10, (k + r2) % 3 === 1 && lit ? '#9dff9a' : win); R(c, wx, wy, 7, 1, T('#14101c')); R(c, wx + 3, wy, 1, 10, T('#14101c')); R(c, wx, wy + 5, 7, 1, T('#14101c')); P.mwin = P.mwin || []; P.mwin.push([wx + 3, wy + 5]); }
     R(c, mx + 33, my - 14, 14, 14, T('#1a1624')); ellipse(c, mx + 40, my - 14, 7, 5, T('#1a1624')); R(c, mx + 40, my - 14, 1, 14, T('#3a3050'));
-    R(c, mx + 28, my - 62, 2, 7, win); R(c, mx - 14, my - 38, 4, 2, T('#14101c'));
+    R(c, mx + 38, my - 57, 3, 6, win); R(c, mx - 14, my - 38, 4, 2, T('#14101c'));
     for (let i = 0; i < 5; i++) { const tx = 140 + i * 22; R(c, tx - 1, HZ + 6, 3, 18, T('#22182e', .3)); }
     groundBands(c, T, HZ + 18, snow ? SNOW_G : E.hot ? ['#6a6a48', '#5a5a3c', '#4a4a30', '#3c3c26'] : ['#4a5a3e', '#3e4e34', '#323f2a', '#283322'], rnd);
     stipple(c, T, rnd, HZ + 22, 225, 160, '#222c1c', 0, 1); stipple(c, T, rnd, HZ + 22, 225, 80, '#5a6e48', 0, 1);

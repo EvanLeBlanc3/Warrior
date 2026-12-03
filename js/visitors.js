@@ -497,7 +497,8 @@
     const cv = $('screen'); if (!cv || !cv.clientWidth) return;
     const v = V.cur, a = v && v.anc, wrapW = cv.parentElement.clientWidth, sx = cv.clientWidth / 128, sy = cv.clientHeight / 114;
     const hx = cv.offsetLeft + (a ? a.headX : (v ? v.x : 64)) * sx, ht = cv.offsetTop + (a ? a.top : 70) * sy, bw = VB.offsetWidth, bh = VB.offsetHeight;
-    const L = Math.round(clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6))), T = Math.round(Math.max(6, ht - bh - 14));
+    let L = Math.round(clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6))), T = Math.round(Math.max(6, ht - bh - 14));
+    if (W.bubbleDodge) [L, T] = W.bubbleDodge(VB, L, T, hx);   /* v5.5: never cover a monster fight */
     if (snap) VB.style.transition = 'none';
     VB.style.left = L + 'px'; VB.style.top = T + 'px'; VB.style.setProperty('--vtail', Math.round(clamp(hx - L, 14, bw - 14)) + 'px');
     if (snap) { void VB.offsetWidth; VB.style.transition = ''; }

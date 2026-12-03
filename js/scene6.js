@@ -65,9 +65,14 @@
     for (let a = 0; a < 6.283; a += .09) { const w = 1 + Math.sin(t / 500 + a * 6) * 1.5; c.fillStyle = foam; c.fillRect(Math.round(cx + Math.cos(a) * (100 + w)), Math.round(cy + Math.sin(a) * (21 + w * .3)), 2, 1); }
     /* ocean sparkle */
     for (let i = 0; i < 26; i++) { const x = (i * 53 + t / 40) % W2, y = 124 + (i * 29) % 90; if (Math.abs(x - cx) < 100 && Math.abs(y - cy) < 24) continue; if (Math.sin(t / 300 + i * 2) > .5) R(c, x, y, 3, 1, E.night ? '#8ab0e0' : '#e8fbff'); }
-    /* shark fin circling the island */
-    const a = t / 5200, fx = cx + Math.cos(a) * 118, fy = cy + 6 + Math.sin(a) * 18;
-    if (fy < 228 && fx > -6 && fx < 262) { const d = -Math.sin(a) > 0 ? 1 : -1; for (let j = 0; j < 7; j++) R(c, fx + (d > 0 ? 0 : 6 - j * .8) - (d > 0 ? 0 : 0), fy - j, Math.max(1, 6 - j * .8), 1, E.night ? '#3a4a5a' : '#5a6a7a'); R(c, fx - 3, fy, 12, 1, foam); }
+    /* shark fin cruising the open ocean (v5.5: stays out in the water, never crosses the sand) */
+    { const sp = t / 26000, fx = 128 + Math.sin(sp * 6.283) * 112, fy = 146 + Math.sin(sp * 6.283 * 2) * 7, d = Math.cos(sp * 6.283) >= 0 ? 1 : -1;
+      const ex = (fx - cx) / 116, ey = (fy - cy) / 30;
+      if (ex * ex + ey * ey > 1 && fy < 172) {
+        const fin = E.night ? '#3a4a5a' : '#5a6a7a', finL = E.night ? '#5a6a7a' : '#8a9aaa';
+        for (let j = 0; j < 7; j++) { const w = Math.max(1, 6 - j * .8); R(c, d > 0 ? fx + (6 - w) : fx, fy - j, w, 1, j > 4 ? finL : fin); }
+        R(c, fx - 4 * d - (d < 0 ? -2 : 0), fy + 1, 13, 1, foam); R(c, fx - 9 * d, fy + 1, 3, 1, 'rgba(255,255,255,.4)');
+      } }
     /* message in a bottle bobbing */
     if (P.bottle) { const [bx, by] = P.bottle, b = Math.sin(t / 600) * 1.2; R(c, bx - 5, by + b, 9, 3, '#3a8a5a'); R(c, bx - 5, by + b, 9, 1, '#6ac08a'); R(c, bx + 4, by + .5 + b, 3, 2, '#3a8a5a'); R(c, bx + 6, by + .5 + b, 1, 2, '#a8803e'); R(c, bx - 3, by + 1 + b, 4, 1, '#f4ecd8'); }
     /* palm fronds sway */

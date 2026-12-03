@@ -1,4 +1,4 @@
-/* Warrior — Companion (v5.4)
+/* Warrior — Companion (v5.5)
    Bring a friend's Warrior to live alongside yours.
    • Settings > Companion: share YOUR Warrior's DNA (file through the share sheet: Messages, AirDrop, Mail, Files;
      a copyable code; or a QR code on screen) and import a friend's (file, pasted code, or scan their QR code).
@@ -8,8 +8,9 @@
      were born with, play their own instrument now and then, chat with your Warrior and with visitors (lines change
      with who is older or younger), and comment when you feed, water, wash or train your Warrior.
    • They never join mini-games and are never fed, washed or trained themselves.
-   • Every speech bubble takes turns: only one bubble is ever on screen.
-   Loads after every other script. */
+   • Every speech bubble takes turns: only one bubble is ever on screen, and none of them cover a monster fight.
+   • v5.5: lots more conversations (js/talk.js); your Warrior's own music always comes first.
+   Loads after every other script (and after talk.js). */
 (function () {
   'use strict';
   if (!window.W || !W.Anim || !W.Game || !W.UI) return;
@@ -21,6 +22,7 @@
   const readMs = (txt, long) => long ? 3000 : clamp(350 + String(txt).length * 52, 1500, 5000);
   const STAT_KEYS = ['hunger', 'thirst', 'fun', 'energy', 'hygiene', 'health', 'happiness', 'sadness', 'strength', 'wisdom', 'courage', 'bond'];
   const AXES = W.AXIS_KEYS || ['bravery', 'temper', 'vigor', 'warmth', 'curiosity'];
+  const L = W.CMP_TALK || {};
   const C = W.Companion = {};
 
   /* =================== DNA: pack / unpack / share code =================== */
@@ -49,7 +51,7 @@
       instrument: ins && W.INSTRUMENTS && W.INSTRUMENTS.some(i => i.id === ins) ? ins : null, monsters: mon | 0, songs: songs | 0, sharedAt: (at || 0) * 1000
     };
   }
-  C._t = { pack, unpack, parse, rt: null, Q: null };
+  C._t = { pack, unpack, parse };
   C.code = () => 'WCMP1:' + b64e(JSON.stringify(pack(W.G)));
   C.qrText = () => 'WCMP1:' + JSON.stringify(pack(W.G));
   /* reads anything a friend might send: our code, QR text, DNA file, or even a full backup */
@@ -88,86 +90,17 @@
     return Object.assign({ c: c.name, me: G.name, cw: wp.name.toLowerCase(), mw: mwp.name.toLowerCase(), cins: (ins || 'humming').toLowerCase(), mins: (mins || 'humming').toLowerCase(), diff: Math.abs((c.age || 0) - (G.age || 0)), mon: (G.totals && G.totals.monsters) || 0, cmon: c.monsters, place: pick(W.LANDSCAPES || [{ name: 'the meadow' }]).name }, extra || {});
   }
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
-
-  /* =================== WHAT THEY SAY =================== */
-  const L = {
-    /* companion <-> your Warrior, by who is older ([companion line, Warrior answer]) */
-    chatC: {
-      older: [["You're getting so big, {me}.", "I'm catching up to you, {c}!"], ["When I was your age, I could barely lift a {cw}.", "Really? You make it look so easy now."], ["Remember: stretch before you swing.", "Yes, {c}. I know, {c}. Every time, {c}."], ["Proud of you, kid. Just so you know.", "…Thanks. That means a lot."], ["Want a tip? Watch a monster's feet, not its teeth.", "Feet. Got it. Wait, why feet?"], ["Did you eat something green today?", "Does a green potion count?"], ["You fought well yesterday.", "I learned from the best!"]],
-      younger: [["{me}! Teach me a move!", "Okay, watch closely. Spin, step, swing!"], ["How did you get so strong?", "Training. And a LOT of snacks."], ["Are you scared of anything?", "Thunder. Don't tell anyone."], ["Can I carry your {mw} someday?", "When your arms are a little longer."], ["Is it true you've beaten {mon} monsters?", "Every single one. Well, most of them."], ["What's the scariest thing out there?", "Mimics. Never trust a box with teeth."], ["I want to be just like you.", "Be even better. That's the plan."]],
-      peer: [["Race you to the {place}?", "You're on! …After a snack."], ["Bet I've beaten more monsters than you.", "I'm at {mon}. Beat that, {c}."], ["Your {mw} needs polishing.", "Your face needs polishing."], ["Did you hear that noise last night?", "That was you snoring, {c}."], ["Best day ever or what?", "Every day's a good day with a buddy."], ["If a dragon shows up, I call dibs.", "No way. Dragon dibs are mine."], ["Wanna spar later?", "Only if you promise not to cry again."]]
-    },
-    chatW: {
-      older: [["{c}, what was it like when you were little?", "Loud. Mostly loud. And a lot of naps."], ["{c}, will I ever be as tough as you?", "Tougher. You've got a better trainer."], ["Hey {c}, any advice?", "Rest is part of training. And never skip snacks."]],
-      younger: [["Stay close to me, okay, {c}?", "I'm right here!"], ["You're doing great, {c}.", "Really? You think so?!"], ["{c}, want to learn a trick?", "Yes yes yes yes!"]],
-      peer: [["{c}, what's your favorite thing to fight?", "Goblins. They're slow and they drop coins."], ["Hey {c}, how's my hair?", "Heroic. Slightly crunchy."], ["{c}, you hungry?", "Always. That's a dumb question."]]
-    },
-    solo: {
-      older: ["Ah, a quiet moment. Rare.", "These old knees have seen some adventures.", "{me} has come a long way.", "Mm. Smells like rain soon.", "Back in my day, we fought slimes with sticks."],
-      younger: ["Everything here is so cool!", "I'm gonna be the bravest warrior ever!", "Is that a cloud shaped like a dragon?!", "I found a shiny rock! …It's just a rock.", "{me} is the best!"],
-      peer: ["Nice spot to hang out.", "I could use a snack.", "Anyone else hear that? No? Just me?", "Practicing my battle pose. Hyah!", "Having a buddy around is the best."]
-    },
-    weather: {
-      rain: ["Rain again! Puddle jumping later?", "My boots are full of water."], storm: ["That thunder was LOUD.", "Stay away from tall trees, {me}!"], snow: ["Snowball fight! Ready, {me}?", "My nose is frozen."],
-      fog: ["Can't see a thing in this fog.", "Fog like this hides monsters…"], hot: ["It's so hot my armor is cooking me.", "Water. Need water."], cold: ["Brrr! Scoot closer, {me}.", "My breath looks like smoke!"],
-      night: ["Look at all those stars.", "Night sounds are kind of spooky."], clear: ["What a nice day.", "Sun's out, swords out!"]
-    },
-    /* care: the companion comments, but is never fed, washed or trained */
-    care: {
-      feed: { older: ["Chew slowly, {me}.", "Good. You need your strength.", "Eat your greens, too."], younger: ["Can I have a bite? Just one?", "Ooh, what is that?", "That smells AMAZING."], peer: ["Save me some!", "Mmm, that smells good.", "Don't get crumbs on my side."] },
-      drink: { older: ["Good. Stay hydrated.", "Small sips, {me}."], younger: ["Bubbles! Is it fizzy?", "I'm thirsty too! …Kidding."], peer: ["Cheers!", "Don't slosh it everywhere."] },
-      clean: { older: ["Much better. You were getting ripe.", "Clean warriors fight better. True story."], younger: ["You smell like flowers now!", "Bath time! Splash splash!"], peer: ["Finally. You smelled like a goblin.", "Squeaky clean! Show-off."] },
-      train: { older: ["Keep your elbow up.", "Good form! Again!", "Breathe, then strike."], younger: ["Whoa! Teach me that!", "So cool! Hyah! Hyah!", "Can I try next?"], peer: ["Nice! But I'm still faster.", "Ooh, that one looked strong.", "Show-off. Do it again."] },
-      heal: { older: ["Easy now. Rest a bit.", "That's better. Don't scare me like that."], younger: ["Are you okay?! You're okay!", "Phew! All better?"], peer: ["Back on your feet, champ.", "Good as new!"] },
-      pet: { older: ["Heh. {me} loves that.", "Aww."], younger: ["Me next! Me next!", "Aww!"], peer: ["Look at that smile.", "Somebody's a big softie."] }
-    },
-    /* fights */
-    fightBrave: { older: ["Stay behind me, {me}!", "I've handled worse than a {m}.", "Together, {me}! On three!"], younger: ["I'll help, {me}! Hyah!", "Not on my watch, {m}!", "{me}, I'm with you!"], peer: ["I've got your back, {me}!", "Flank it! I'll go left!", "Let's show this {m} who's boss!"] },
-    fightScared: ["{me}… that {m} is HUGE.", "I'll… cheer from back here!", "Is it gone? Tell me when it's gone."],
-    getBrave: ["Okay… okay, I'm helping!", "Fine! Nobody picks on my friend!", "Here goes nothing!"],
-    hit: ["Take that!", "Got it!", "{me}, now!", "Hyah!", "Right on the nose!"],
-    miss: ["Whoops!", "Slippery thing!", "Hold still!"],
-    win: ["Teamwork!", "High five, {me}!", "We make a great team!", "One less {m}!"],
-    winW: ["Couldn't have done it without you, {c}!", "Nice moves, {c}!", "You're a beast, {c}!"],
-    fled: ["Yeah, keep running!", "And don't come back!"],
-    withVisitor: ["{v}, keep it busy!", "Nice one, {v}!", "{v}! Watch out!", "Three on one, {m}!"],
-    visitorShout: ["{c}, watch its tail!", "{me}! {c}! Push it back!", "Go, {c}!", "Nice swing, {c}!"],
-    ko: ["Hang on, {me}! Somebody tap Heal!", "{me}? Wake up! Please!", "I'll keep watch until you're better."],
-    sick: ["You don't look so good, {me}.", "Need me to get the healer?"],
-    /* music */
-    hearMain: { lo: ["That was… interesting!", "I think that was a song?", "Keep practicing! …Loudly, I guess."], mid: ["Ooh, I like this one!", "Play it again, {me}!", "That {mins} sounds great!"], hi: ["That gave me chills.", "Bravo! Bravo!", "You should play at the castle."] },
-    playC: ["Your turn to listen, {me}!", "I wrote this one myself.", "Here's a little tune."],
-    hearC: ["Nice {cins}, {c}!", "Ooh, that's catchy, {c}!", "Encore, {c}!", "Not bad, {c}! Not bad at all."],
-    sleep: ["Scoot over, {me}.", "Night, {me}.", "Last one in the tent snores loudest!"],
-    wake: ["Morning, {me}!", "*yaaawn* Who stole the blanket?", "Rise and shine!"],
-    poke: ["Hey! That tickles!", "Boop to you too!", "Hi there!", "Careful, I bite. Not really."]
-  };
-  /* visitors: three-way talk */
-  const V3 = {
-    greetV: ["And who's this? A friend of {me}'s?", "Oh! Two warriors!", "Double the heroes today!", "Hello to you too, friend!"],
-    greetC: { older: ["I'm {c}. I look after this one.", "Name's {c}. I keep {me} out of trouble.", "{c}. Old friend of the family."], younger: ["I'm {c}! {me}'s my hero!", "Hi! I'm {c}! I'm learning to be a warrior!", "I'm {c}! I'm way stronger than I look!"], peer: ["I'm {c}, {me}'s best friend!", "{c}. We're a team.", "Hey! I'm {c}. We go way back."] },
-    greetW: { older: ["{c} taught me almost everything.", "{c} still beats me at arm wrestling."], younger: ["{c} follows me everywhere. It's nice.", "{c} is getting stronger every day."], peer: ["We're a team!", "Best buddies. Most of the time."] },
-    greetV2: ["A team! I love it.", "You two look like trouble. The good kind.", "Well, it's nice to meet you both!"],
-    mid: [
-      ["How'd you two meet?", "{me}'s friend shared my DNA. Long story.", "Best trade ever."],
-      ["Who's stronger, you or {c}?", "Me, obviously.", "We'll see about that."],
-      ["{c}, is {me} always this chatty?", "Always.", "Hey!"],
-      ["Do you two train together?", "Every day. Well, most days.", "Unless there are snacks."],
-      ["Which of you snores louder?", "{me}. By a mile.", "Lies. All lies."],
-      ["Got any good monster stories, {c}?", "Once a mimic tried to eat my boot. With me in it.", "I had to pull you out by the ankles!"]
-    ],
-    midAge: {
-      older: [["{c}, you look older than {me}!", "By {diff} days. And I never let {me} forget it.", "Every. Single. Day."], ["Any advice for {me}, {c}?", "Eat, rest, and never trust a smiling goblin.", "I'll write that down."]],
-      younger: [["Is {c} your little buddy, {me}?", "I'm not THAT little!", "You're perfectly sized, {c}."], ["{c}, what do you want to be when you grow up?", "As brave as {me}!", "Aww, stop it."]],
-      peer: [["Are you two the same age?", "Pretty close. I'm the cooler one.", "Nope. That's me."]]
-    },
-    byeC: { older: ["Safe roads, {v}.", "Come back anytime, {v}."], younger: ["Bye, {v}! Come back soon!", "Bye bye, {v}! Bring snacks!"], peer: ["See ya, {v}!", "Later, {v}!"] },
-    recogV: ["{c}, that was some fine swordwork!", "You two fight like a real team!", "{me}, {c}, remind me to never make you angry!"],
-    recogC: ["Thanks! You weren't bad yourself, {v}.", "{me} did the hard part.", "Anytime, {v}!"]
-  };
+  /* don't repeat a conversation until most of the others have been used */
+  const recent = [];
+  function pickFresh(list) {
+    if (!list || !list.length) return null;
+    const fresh = list.filter(x => !recent.includes(x)), it = pick(fresh.length ? fresh : list);
+    recent.push(it); if (recent.length > 40) recent.shift();
+    return it;
+  }
 
   /* =================== RUNTIME STATE =================== */
-  const rt = { x: 50, dir: 1, act: 'idle', t0: 0, dur: 2000, tx: null, pose: {}, anc: null, side: -1, hidden: false, lt: 0, nextChat: 0, nextSong: 0, music: null, fight: null, lastSleep: false, lastKO: false, pokeT: 0, talkUntil: 0 };
+  const rt = { x: 50, dir: 1, act: 'idle', t0: 0, dur: 2000, tx: null, pose: {}, anc: null, side: -1, hidden: false, lt: 0, nextChat: 0, nextSong: 0, music: null, fight: null, lastSleep: false, pokeT: 0, talkUntil: 0, seenAwake: false };
   C.rt = rt;
   const inGame = () => !!document.querySelector('#overlay-root .mg-screen');
   function homeVisible() { const h = $('v-home'), ov = $('overlay-root'), sh = $('sheet-root'); return h && h.classList.contains('active') && !document.hidden && !(ov && ov.childElementCount) && !(sh && sh.childElementCount); }
@@ -187,7 +120,6 @@
       '#cbubble .cb-who{display:block;font-size:.78em;font-weight:900;color:#b0601a;letter-spacing:.2px;margin-bottom:1px;white-space:nowrap}',
       '#cbubble::before,#cbubble::after{content:"";position:absolute;left:var(--ctail,50%);width:0;height:0;border-style:solid;border-color:transparent}',
       '#cbubble::before{bottom:-11px;margin-left:-9px;border-width:11px 9px 0;border-top-color:#8a4a14}#cbubble::after{bottom:-7px;margin-left:-6px;border-width:7px 6px 0;border-top-color:#fff0dc}',
-      /* settings card */
       '#cmp-card .cmp-top{display:flex;gap:12px;align-items:center}#cmp-card canvas.cmp-pv{width:64px;height:72px;flex:none;image-rendering:pixelated;border-radius:12px;border:2px solid var(--line);background:linear-gradient(#7fd0ff 0 66%,#6ec762 66% 84%,#cfae74 84%)}',
       '#cmp-card details{margin-top:10px;background:#120a28;border:2px solid var(--line);border-radius:12px;padding:0 10px}',
       '#cmp-card summary{cursor:pointer;list-style:none;padding:10px 0;font-weight:900;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:8px}',
@@ -219,7 +151,8 @@
     const cv = $('screen'); if (!cv || !cv.clientWidth) return;
     const a = rt.anc, wrapW = cv.parentElement.clientWidth, sx = cv.clientWidth / 128, sy = cv.clientHeight / 114;
     const hx = cv.offsetLeft + (a ? a.headX : rt.x) * sx, ht = cv.offsetTop + (a ? a.top : 70) * sy, bw = CB.offsetWidth, bh = CB.offsetHeight;
-    const left = Math.round(clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6))), top = Math.round(Math.max(6, ht - bh - 14));
+    let left = Math.round(clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6))), top = Math.round(Math.max(6, ht - bh - 14));
+    if (W.bubbleDodge) [left, top] = W.bubbleDodge(CB, left, top, hx);     /* never cover a monster fight */
     if (snap) CB.style.transition = 'none';
     CB.style.left = left + 'px'; CB.style.top = top + 'px'; CB.style.setProperty('--ctail', Math.round(clamp(hx - left, 14, bw - 14)) + 'px');
     if (snap) { void CB.offsetWidth; CB.style.transition = ''; }
@@ -245,12 +178,14 @@
   /* the queue: lines wait until no bubble is showing, then go one at a time */
   const Q = [];
   let gapUntil = 0;
-  function say(who, txt, o) { if (!txt) return; o = o || {}; if (Q.length > 6) Q.shift(); Q.push({ who, txt, at: performance.now(), after: o.delay ? performance.now() + o.delay : 0, life: o.life || 9000, chain: !!o.chain }); }
+  function say(who, txt, o) { if (!txt) return; o = o || {}; if (Q.length > 8) Q.shift(); Q.push({ who, txt, at: performance.now(), after: o.delay ? performance.now() + o.delay : 0, life: o.life || 9000, chain: !!o.chain }); }
   const sayC = (t, o) => say('c', t, o), sayW = (t, o) => say('w', t, o);
+  /* a whole back-and-forth conversation; each line waits for the one before it */
+  function convo(lines, v, o) { (lines || []).forEach((ln, i) => say(ln[0], fill(ln[1], v), i ? { chain: true } : (o || {}))); }
   function visitTalking() { const v = visitor(); return !!(v && (v.state === 'talk' || v.state === 'enter')); }
   function pump(now) {
     if (!Q.length) return;
-    for (let i = Q.length - 1; i >= 0; i--) if (!Q[i].chain && now - Q[i].at > Q[i].life) Q.splice(i, 1);
+    for (let i = Q.length - 1; i >= 0; i--) if (!Q[i].chain && now - Q[i].at > Q[i].life) { Q.splice(i, 1); while (Q[i] && Q[i].chain) Q.splice(i, 1); }
     if (!Q.length || anyOnScreen() || now < gapUntil || visitTalking() || !homeVisible()) return;
     const it = Q[0]; if (it.after && now < it.after) return;
     Q.shift();
@@ -271,34 +206,37 @@
 
   /* =================== VISITORS: three-way conversations =================== */
   let lastVisit = null, lastVState = null;
-  const lnC = (t, v) => ({ who: 'c', txt: TAG + fill(t, v), pose: 'listen', lp: 'listen', comp: true });
-  const lnV = (t, v) => ({ who: 'v', txt: fill(t, v), pose: 'talk', lp: 'listen', comp: true });
-  const lnW = (t, v) => ({ who: 'w', txt: fill(t, v), pose: 'talk', lp: 'listen', comp: true });
+  const toLine = (who, t, v) => who === 'c' ? { who: 'c', txt: TAG + fill(t, v), pose: 'listen', lp: 'listen', comp: true }
+    : { who, txt: fill(t, v), pose: who === 'v' ? 'talk' : 'talk', lp: 'listen', comp: true };
+  const toLines = (conv, v) => conv.map(l => toLine(l[0], l[1], v));
   function joinVisit(v) {
     const s = v.script; if (!Array.isArray(s) || s.length < 4) return;
     const r = rel(), vv = vars({ v: v.name });
     /* hellos (after the first hi / hi-back) */
-    const greet = [lnV(pick(V3.greetV), vv), lnC(pick(V3.greetC[r]), vv)];
-    if (Math.random() < .7) greet.push(lnW(pick(V3.greetW[r]), vv));
-    if (Math.random() < .6) greet.push(lnV(pick(V3.greetV2), vv));
+    const greet = [toLine('v', pick(L.greetV), vv), toLine('c', pick(L.greetC[r]), vv)];
+    if (Math.random() < .7) greet.push(toLine('w', pick(L.greetW[r]), vv));
+    if (Math.random() < .6) greet.push(toLine('v', pick(L.greetV2), vv));
     s.splice(2, 0, ...greet);
-    /* one or two three-way chats, slotted between activities */
-    const slots = []; for (let i = 2 + greet.length + 1; i < s.length - 2; i++) if (s[i].act && !s[i].comp && s[i].act !== s[i - 1].act) slots.push(i);   /* only between two activities */
-    const pool = V3.mid.concat(V3.midAge[r]), used = new Set();
-    const tri = () => { let t; do t = pick(pool); while (used.has(t) && used.size < pool.length); used.add(t); return [lnV(t[0], vv), lnC(t[1], vv), lnW(t[2], vv)]; };
-    if (slots.length) { const at = pick(slots); s.splice(at, 0, ...tri()); if (slots.length > 2 && Math.random() < .45) { const at2 = slots.map(x => x + 3).find(x => x > at + 4 && x < s.length - 2); if (at2 && s[at2] && s[at2].act && s[at2].act !== s[at2 - 1].act) s.splice(at2, 0, ...tri()); } }
-    else s.splice(s.length - 2, 0, ...tri());
+    /* two or three group chats, only between two activities so nothing gets cut in half */
+    const pool = L.visit.any.concat(L.visit[r] || []);
+    const slots = () => { const out = []; for (let i = 2 + greet.length + 1; i < s.length - 2; i++) if (s[i].act && !s[i].comp && s[i].act !== s[i - 1].act) out.push(i); return out; };
+    const n = s.length > 22 ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      const sl = slots(); const at = sl.length ? sl[Math.floor(sl.length * (k + .5) / n)] || pick(sl) : s.length - 2;
+      s.splice(at, 0, ...toLines(pickFresh(pool), vv));
+      if (!sl.length) break;
+    }
     /* goodbye */
-    s.push(lnC(pick(V3.byeC[r]), vv));
+    s.push(toLine('c', pick(L.byeC[r]), vv));
   }
-  function visitTick(now) {
+  function visitTick() {
     const v = visitor();
     if (!v) { lastVisit = null; lastVState = null; return; }
     if (v !== lastVisit) { lastVisit = v; lastVState = v.state; if (v.state === 'enter') try { joinVisit(v); } catch (e) { console.error(e); } return; }
-    /* a fight just ended: the visitor recognizes the companion */
-    if (lastVState === 'battle' && v.state !== 'battle' && v.script && (v.foughtWin || Math.random() < .4)) {
+    /* a fight just ended: the visitor talks about it with both of them */
+    if (lastVState === 'battle' && v.state !== 'battle' && v.script && (v.foughtWin || Math.random() < .5)) {
       const vv = vars({ v: v.name }), at = v.state === 'talk' ? Math.max(0, v.step + 3) : 4;
-      v.script.splice(Math.min(at, v.script.length), 0, lnV(pick(V3.recogV), vv), lnC(pick(V3.recogC), vv));
+      v.script.splice(Math.min(at, v.script.length), 0, ...toLines(pick(L.afterFight), vv));
     }
     lastVState = v.state;
   }
@@ -352,19 +290,18 @@
     });
   }
   function fightTick(now, G, e, dt) {
-    const c = cp(), vv = vars({ m: e.k.name.toLowerCase() }), v = visitor();
+    const c = cp(), v = visitor(), vv = vars({ m: e.k.name.toLowerCase(), v: v ? v.name : '' });
     if (!rt.fight || rt.fight.e !== e) {
       rt.fight = { e, brave: Math.random() < braveryOf(e), lines: 0, nextAtk: now + 900 + rnd(0, 600), lastSwing: 0, spoke: false, braveAt: now + rnd(3000, 5500) };
       endMusic(true);
     }
     const F = rt.fight, sg = Math.sign(e.x - A.x) || 1;
     if (!F.spoke && e.state !== 'enter') { F.spoke = true; sayC(fill(F.brave ? pick(L.fightBrave[rel()]) : pick(L.fightScared), vv), { delay: 900, life: 4000 }); }
-    /* a scared companion may find their courage once the fight is on */
     if (!F.brave && e.state === 'fight' && now > F.braveAt) { F.braveAt = 1e15; if (Math.random() < .5) { F.brave = true; sayC(pick(L.getBrave), { life: 3000 }); } }
     let tx;
     if (F.brave) {
-      const flank = e.x + sg * 13, visitorFlanks = v && v.state === 'battle' && v.warrior;
-      tx = visitorFlanks ? e.x + sg * 22 : flank;
+      const visitorFlanks = v && v.state === 'battle' && v.warrior;
+      tx = visitorFlanks ? e.x + sg * 22 : e.x + sg * 13;
       if (tx < 8 || tx > 120) tx = A.x - sg * 15;
     } else tx = A.x - sg * 11;
     tx = clamp(tx, 8, 120);
@@ -385,8 +322,8 @@
         if (Math.random() < p) {
           if (e.hp > 1) { e.hp--; e.hitT = performance.now(); try { W.audio.play('hit'); W.Particles.burst('star', e.x, e.y - e.k.h / 2, 3, { speed: 22, life: 450 }); } catch (er) { } }
           else { F.killed = true; F.taps = (F.taps || 0) + 1; tapEnemy(e); setTimeout(() => creditJournal(F), 60); }
-          if (F.lines < 4 && Math.random() < .35) { F.lines++; sayC(fill(v && Math.random() < .45 ? pick(L.withVisitor) : pick(L.hit), Object.assign({ v: v ? v.name : '' }, vv)), { life: 2500 }); }
-          else if (v && v.state === 'battle' && F.lines < 4 && Math.random() < .2) { F.lines++; say('v', fill(pick(L.visitorShout), vv), { life: 2500 }); }
+          if (F.lines < 4 && Math.random() < .35) { F.lines++; sayC(fill(v && Math.random() < .45 ? pick(L.withVisitor) : pick(L.hit), vv), { life: 2500 }); }
+          else if (v && v.state === 'battle' && F.lines < 4 && Math.random() < .25) { F.lines++; say('v', fill(pick(L.visitorShout), vv), { life: 2500 }); }
         } else if (F.lines < 4 && Math.random() < .15) { F.lines++; sayC(pick(L.miss), { life: 2200 }); try { W.Particles.add({ kind: 'sparkle', x: e.x + rnd(-4, 4), y: e.y - e.k.h / 2, vy: -6, life: 400 }); } catch (er) { } }
       }, 160);
     }
@@ -395,27 +332,31 @@
   function fightOver(now) {
     const F = rt.fight; rt.fight = null; if (!F || !active()) return;
     const e = F.e, vv = vars({ m: e.k.name.toLowerCase() });
-    if (e.state === 'dead' || (W.G.totals && F.killed)) {
+    if (e.state === 'dead' || F.killed) {
       if (F.brave) creditJournal(F);
       setAct('cheer', 2200, now);
       sayC(fill(pick(L.win), vv), { delay: 1200, life: 5000 });
       if (F.brave && Math.random() < .5) sayW(fill(pick(L.winW), vv), { chain: true });
-      const T = W.G.totals; if (F.brave) { T.cmpFights = (T.cmpFights || 0) + 1; }
-    } else if (F.brave) sayC(pick(L.fled), { delay: 800, life: 4000 });
+      if (F.brave) { const T = W.G.totals; T.cmpFights = (T.cmpFights || 0) + 1; }
+    } else if (F.brave) sayC(fill(pick(L.fled), vv), { delay: 800, life: 4000 });
   }
 
   /* =================== MUSIC =================== */
+  /* Your Warrior's music always comes first: same rules as before (energy, sleep, sickness, how often),
+     and the companion only plays when your Warrior isn't about to. */
   const Bard = W.Bard;
   function endMusic(stop) {
     if (!rt.music) return;
     if (stop && Bard && Bard.playing && Bard.playing.who === 'companion') Bard.stop();
     rt.music = null; if (rt.act === 'music') setAct('idle', 1500);
+    if (Bard && Bard.nextAt && Bard.nextAt < performance.now() + 4000) Bard.nextAt = performance.now() + 4000;   /* a short breath, then it's your Warrior's turn */
   }
   function musicGap() { const G = W.G, f = (W.MUSIC_FREQ || []).find(x => x.id === ((G && G.settings.musicFreq) || 'sometimes')); return f ? f.gap : 0; }
   function canPlayNow(G, now) {
     const c = cp(); if (!c.instrument || !Bard || !W.composeSong) return false;
-    if (!musicGap() || G.sleeping || G.ko || enemy() || visitor() || A.act === 'music' || (Bard.playing) || !homeVisible() || inGame()) return false;
+    if (!musicGap() || G.sleeping || G.ko || enemy() || visitor() || A.act === 'music' || Bard.playing || !homeVisible() || inGame()) return false;
     if (c.stats.energy <= 12) return false;
+    if (Bard.nextAt && Bard.nextAt - now < 20000) return false;          /* your Warrior's song is coming up soon */
     return true;
   }
   function startMusic(now) {
@@ -425,8 +366,9 @@
     Bard.play(song, c.instrument, 'companion');
     rt.music = { song, t0: now, ni: 0, ms: Bard.songMs(song) }; setAct('music', rt.music.ms, now);
     rt.dir = A.x > rt.x ? 1 : -1;
+    if (Bard.nextAt && Bard.nextAt < now + rt.music.ms + 4000) Bard.nextAt = now + rt.music.ms + 4000;
     const T = G.totals; T.cmpSongs = (T.cmpSongs || 0) + 1;
-    if (Math.random() < .5) sayC(pick(L.playC), { life: 3000 });
+    if (Math.random() < .5) sayC(fill(pick(L.playC), vars()), { life: 3000 });
     sayC(`🎶 “${song.title}”`, { life: 4000 });
     sayW(fill(pick(L.hearC), vars()), { delay: Math.min(rt.music.ms * .6, 6000), life: rt.music.ms + 2000 });
   }
@@ -443,7 +385,6 @@
       case 'drum': case 'xylophone': pose.armF = alt(tt, beatMs / 2) ? 2 : 6; pose.armB = alt(tt, beatMs / 2) ? 6 : 2; break;
       case 'bells': pose.armF = alt(tt, beatMs / 2) ? 2 : 3; break;
     }
-    /* a floating note for every note played */
     if (rt.anc) {
       const spb = 60000 / song.bpm; let i = M.ni;
       while (i < song.notes.length && song.notes[i].t * spb <= tt) {
@@ -455,11 +396,11 @@
     }
     return pose;
   }
-  /* your Warrior waits while the companion plays */
+  /* your Warrior just waits for the companion's song to finish (their own schedule is kept) */
   if (Bard && Bard.due) { const due0 = Bard.due; Bard.due = function () { if (rt.music && active()) return false; return due0.apply(this, arguments); }; }
   /* the companion listens to your Warrior's songs */
   let heardSong = null;
-  function hearTick(now) {
+  function hearTick() {
     const p = A.params || {}, song = A.act === 'music' ? p.song : null;
     if (!song || song === heardSong) return;
     heardSong = song;
@@ -485,14 +426,13 @@
   /* =================== IDLE CHATTER =================== */
   function chatTick(now, G) {
     if (now < rt.nextChat) return;
-    rt.nextChat = now + rnd(45, 100) * 1000;
+    rt.nextChat = now + rnd(40, 90) * 1000;
     if (G.sleeping || enemy() || visitor() || Q.length || !homeVisible() || A.act === 'music' || rt.music) return;
     const r = rel(), v = vars(), roll = Math.random();
     if (G.ko) { sayC(fill(pick(L.ko), v)); return; }
     if ((G.sick || G.injured) && roll < .5) { sayC(fill(pick(L.sick), v)); return; }
-    if (roll < .45) { const t = pick(L.chatC[r]); sayC(fill(t[0], v)); sayW(fill(t[1], v), { chain: true }); }
-    else if (roll < .65) { const t = pick(L.chatW[r]); sayW(fill(t[0], v)); sayC(fill(t[1], v), { chain: true }); }
-    else if (roll < .82) { const env = W.getEnv(G), k = env.kind === 'storm' ? 'storm' : env.kind === 'rain' ? 'rain' : env.kind === 'snow' ? 'snow' : env.kind === 'fog' ? 'fog' : env.hot ? 'hot' : env.cold ? 'cold' : env.night ? 'night' : 'clear'; sayC(fill(pick(L.weather[k]), v)); }
+    if (roll < .68) convo(pickFresh(L.home[r]), v);
+    else if (roll < .84) { const env = W.getEnv(G), k = env.kind === 'storm' ? 'storm' : env.kind === 'rain' ? 'rain' : env.kind === 'snow' ? 'snow' : env.kind === 'fog' ? 'fog' : env.hot ? 'hot' : env.cold ? 'cold' : env.night ? 'night' : 'clear'; sayC(fill(pick(L.weather[k]), v)); }
     else sayC(fill(pick(L.solo[r]), v));
   }
 
@@ -508,11 +448,10 @@
     const dt = Math.min(100, now - (rt.lt || now)) / 1000; rt.lt = now;
     if (inGame()) { endMusic(true); return; }
     const on = active();
-    if (on !== wasActive) { wasActive = on; if (on) { reset(); rt.nextChat = now + rnd(15, 30) * 1000; rt.nextSong = now + musicGap() * rnd(.5, 1.2) + 20000; } else { endMusic(true); hideC(true); Q.length = 0; } }
+    if (on !== wasActive) { wasActive = on; if (on) { reset(); rt.nextChat = now + rnd(15, 30) * 1000; rt.nextSong = now + musicGap() * rnd(.8, 1.5) + 30000; } else { endMusic(true); hideC(true); Q.length = 0; } }
     if (!on) return;
     if (cVisible() && (vVisible() || wVisible())) hideC(true);     /* never two bubbles at once */
-    pump(now); placeC(false); visitTick(now);
-    /* the music watchdog */
+    pump(now); placeC(false); visitTick();
     if (rt.music && (!Bard.playing || Bard.playing.song !== rt.music.song || now - rt.music.t0 > rt.music.ms || !homeVisible())) endMusic(!homeVisible());
     /* asleep: tucked in the tent with your Warrior */
     if (G.sleeping && !G.ko) {
@@ -525,20 +464,18 @@
     rt.hidden = false; rt.seenAwake = true;
     const c = cp(), tt = now - rt.t0;
     let pose = null;
-    /* monsters */
     const e = enemy();
-    if (e && !G.ko) { pose = fightTick(now, G, e, dt); }
+    if (e && !G.ko) pose = fightTick(now, G, e, dt);
     else if (rt.fight) fightOver(now);
-    /* music */
     if (!pose) {
-      hearTick(now);
-      if (!rt.music && now > rt.nextSong) { rt.nextSong = now + (musicGap() || 9e9) * rnd(1.3, 2.4); if (canPlayNow(G, now) && Math.random() < .7) startMusic(now); }
+      hearTick();
+      if (!rt.music && now > rt.nextSong) { rt.nextSong = now + (musicGap() || 9e9) * rnd(1.6, 2.8); if (canPlayNow(G, now) && Math.random() < .6) startMusic(now); }
       if (rt.music) pose = musicPose(now);
     }
     if (!pose) {
       const v = visitor(), vl = curVisitLine();
       let tx = null;
-      if (G.ko) { tx = A.x + (rt.side || 1) * 12; }
+      if (G.ko) tx = A.x + (rt.side || 1) * 12;
       else if (v && v.state !== 'leave') { const side = v.x >= A.x ? -1 : 1; tx = A.x + side * 16; if (tx < 10 || tx > 118) tx = A.x - side * 9; }
       else if (A.act === 'train') tx = clamp(A.x - 20, 10, 118);
       else {
@@ -553,11 +490,10 @@
       }
       if (tx != null) {
         tx = clamp(tx, 10, 118); const d = tx - rt.x;
-        if (Math.abs(d) > .8) { rt.x += Math.sign(d) * Math.min(Math.abs(d), 22 * dt); rt.dir = d > 0 ? 1 : -1; if (rt.act !== 'walk') { rt.walkTmp = true; } }
+        if (Math.abs(d) > .8) { rt.x += Math.sign(d) * Math.min(Math.abs(d), 22 * dt); rt.dir = d > 0 ? 1 : -1; rt.walkTmp = true; }
         else { if (rt.act === 'walk') { rt.tx = null; setAct('idle', rnd(2000, 4000), now); } rt.walkTmp = false; }
       } else rt.walkTmp = false;
       const moving = rt.walkTmp || (rt.act === 'walk' && rt.tx != null);
-      /* who to look at */
       if (!moving) { if (v && v.state !== 'leave') rt.dir = (vl && vl.who === 'w') ? (A.x > rt.x ? 1 : -1) : (v.x > rt.x ? 1 : -1); else if (now % 9000 < 6000) rt.dir = A.x > rt.x ? 1 : -1; }
       if (moving) pose = actPose('walk', tt);
       else if (G.ko) pose = actPose('sad', tt);
@@ -568,7 +504,7 @@
       else if (v && v.state === 'talk') pose = { mouth: 'smile', eyes: 'open', headDy: alt(now, 900) };
       else if (now - rt.pokeT < 900) pose = actPose('jump', now - rt.pokeT);
       else pose = actPose(rt.act === 'walk' ? 'idle' : rt.act, tt);
-      if (now < rt.talkUntil && !moving) { pose.mouth = alt(now, 160) ? 'open' : (pose.mouth || 'smile'); }
+      if (now < rt.talkUntil && !moving) pose.mouth = alt(now, 160) ? 'open' : (pose.mouth || 'smile');
     }
     rt.pose = Object.assign(basePose(now), pose || {});
     chatTick(now, G);
@@ -610,7 +546,7 @@
       if (Math.abs(px - rt.x) > 8 || py < rt.anc.top - 2 || py > GY() + 3) return;
       const e = enemy(); if (e && Math.abs(px - e.x) <= 11 && py >= e.y - e.k.h - 6 && py <= e.y + 5) return;
       ev.stopImmediatePropagation(); ev.preventDefault();
-      try { W.audio.init(); W.audio.play('poke'); W.Particles.add({ kind: 'heart', x: rt.anc.headX, y: rt.anc.top, vy: -14, life: 1000 }); } catch (e) { }
+      try { W.audio.init(); W.audio.play('poke'); W.Particles.add({ kind: 'heart', x: rt.anc.headX, y: rt.anc.top, vy: -14, life: 1000 }); } catch (e2) { }
       rt.pokeT = performance.now();
       if (!anyOnScreen() && !Q.length && Math.random() < .75) sayC(pick(L.poke), { life: 2500 });
     }, true);
@@ -747,7 +683,7 @@
       UI.closeSheet(true); try { W.audio.play('level'); } catch (e) { }
       UI.toast(`${c.name} moved in! Head Home to say hi. 🤝`, 3400); renderCard();
       wasActive = false;
-      const v = vars(); sayC(fill(pick(['Hi, {me}! I\'m {c}. Nice place!', 'So THIS is where you live, {me}!', 'Hello! {c} reporting for duty!']), v), { delay: 1500, life: 30000 }); sayW(fill(pick(['Welcome, {c}! Make yourself at home.', 'A new friend! Hi, {c}!', 'Hey {c}! Glad you\'re here.']), v), { chain: true });
+      convo(pick(L.hello), vars(), { delay: 1500, life: 30000 });
     };
   }
   function confirmDelete() {
@@ -812,7 +748,7 @@
     const r = how0.apply(this, arguments);
     try {
       const card = document.querySelector('#sheet-root .sheet .card');
-      if (card && !card.querySelector('.cmp-help')) { const p = document.createElement('p'); p.className = 'cmp-help'; p.innerHTML = '🤝 <b>Companions.</b> In Settings › Companion, share your Warrior\'s DNA (file, code or QR code) and import a friend\'s. Their Warrior moves in: they hang out, sleep in the tent, fight monsters with their own weapon, play their own instrument and chat with your Warrior and visitors. They\'re a snapshot, so they don\'t age or need care, and they sit out mini-games. Turn them off or delete them any time.'; const ref = Array.from(card.querySelectorAll('p')).find(x => /Visitors stop by/.test(x.textContent)); if (ref) ref.after(p); else card.appendChild(p); }
+      if (card && !card.querySelector('.cmp-help')) { const p = document.createElement('p'); p.className = 'cmp-help'; p.innerHTML = '🤝 <b>Companions.</b> In Settings › Companion, share your Warrior\'s DNA (file, code or QR code) and import a friend\'s. Their Warrior moves in: they hang out, sleep in the tent, fight monsters with their own weapon, play their own instrument and chat with your Warrior and visitors. They\'re a snapshot, so they don\'t age or need care, and they sit out mini-games. Your Warrior still plays their own music on the usual schedule. Turn the companion off or delete them any time.'; const ref = Array.from(card.querySelectorAll('p')).find(x => /Visitors stop by/.test(x.textContent)); if (ref) ref.after(p); else card.appendChild(p); }
     } catch (e) { }
     return r;
   };
