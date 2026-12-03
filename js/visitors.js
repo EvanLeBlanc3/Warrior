@@ -1,12 +1,23 @@
-/* Warrior — passing visitors (v4.7)
-   Villagers and warriors of every race wander by, stop to hang out with your Warrior for a few seconds,
-   then walk off. Every visitor looks different (random race, gender, age, hair, armor, colors).
-   They chat, shake hands, laugh, high-five, dance, play music together, trade gifts, spar or bow.
-   Settings > Visitors sets how often they come. Loads after anim.js (and after enemies files). */
+/* Warrior — passing visitors (v4.8)
+   Villagers and warriors of every race wander by, hang out with your Warrior, then walk off.
+   Every visitor looks different (random race, gender, age, hair, armor, colors).
+   v4.8:
+     • Speech bubbles are real text (sharp, same font as your Warrior's), visitors get their own color,
+       and the two bubbles never overlap: they slide apart, or stack if there isn't room.
+     • Much more variety: 34 kinds of activities (riddles, stories, rock-paper-scissors, arm wrestling,
+       races, juggling, catch, snacks, stargazing, fortunes, photos, magic tricks and more), role-specific
+       chatter, and lines that react to the weather, time of day and your Warrior.
+     • Settings > Visitors > Visit length: Short, Normal, Long or Extra long.
+     • If a monster shows up during a visit (still completely random), the visitor stays and helps.
+       Warriors fight with their weapon; villagers and kids throw whatever they're carrying.
+       Either of them can finish the monster off.
+     • "Invite someone now" no longer makes the Settings page jump.
+   Settings > Visitors sets how often they come. Loads after anim.js, enemies files and layout.js. */
 (function () {
   'use strict';
   if (!window.W || !W.Anim || !W.Game) return;
   const A = W.Anim, GY = () => W.GROUND_Y, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = id => document.getElementById(id);
   const V = W.Visitors = { cur: null, nextAt: 0, soon: false };
 
   W.VISIT_FREQ = [
@@ -16,152 +27,429 @@
     { id: 'often', name: 'Often', gap: 2.5 * 60e3, hint: 'every couple of minutes' },
     { id: 'constantly', name: 'Constantly', gap: 50e3, hint: 'about every minute' }
   ];
-  const ROLES = [
-    { n: 'baker', e: '🥖' }, { n: 'farmer', e: '🌾' }, { n: 'merchant', e: '💰' }, { n: 'bard', e: '🎻' }, { n: 'fisher', e: '🎣' },
-    { n: 'blacksmith', e: '⚒️' }, { n: 'healer', e: '🌿' }, { n: 'scholar', e: '📚' }, { n: 'traveler', e: '🎒' }, { n: 'gardener', e: '🌻' },
-    { n: 'mail carrier', e: '✉️' }, { n: 'kid', e: '🧒', kid: true }
+  W.VISIT_LEN = [
+    { id: 'short', name: 'Short', sec: 10, max: 1, hint: 'about 15 seconds' },
+    { id: 'normal', name: 'Normal', sec: 22, max: 3, hint: 'about 30 seconds' },
+    { id: 'long', name: 'Long', sec: 38, max: 5, hint: 'about 45 seconds' },
+    { id: 'extra', name: 'Extra long', sec: 65, max: 8, hint: 'about a minute' }
   ];
-  const NAMES = ['Pip', 'Bramble', 'Odo', 'Mira', 'Tobias', 'Fern', 'Grizzle', 'Lark', 'Juniper', 'Hollis', 'Quill', 'Rosie', 'Thane', 'Wren', 'Bolt', 'Clover', 'Dax', 'Ember', 'Fizz', 'Gus', 'Hazel', 'Ivo', 'Jasper', 'Kip', 'Lulu', 'Mungo', 'Nell', 'Ozzie', 'Pebble', 'Ragna', 'Sprout', 'Tilda', 'Ulf', 'Vera', 'Wally', 'Yara', 'Zed'];
-
-  /* ---------- what they say (lots of variety) ---------- */
-  const L = {
-    hi: ['Well hello there!', 'Oh! A fellow adventurer!', 'Hey you! Nice day, huh?', 'Greetings, friend!', 'Ho there, traveler!', 'Oh hi! Didn\'t see you there.', 'Yo! What\'s up?', 'Good {time}!', 'Psst! Hey!', 'Fancy meeting you here!', 'Ahoy!', 'Howdy, partner!'],
-    hiBack: ['Hi! I\'m {me}!', 'Hey there, {them}!', 'Oh, hello! Welcome!', 'Hiya! Nice to meet you!', 'Greetings! I am {me} the brave!', 'Hello, friend!', 'Hey! Love your {thing}!', 'Ahoy to you too!', 'Well met!'],
-    talk: [
-      ['Did you hear? The {role2} found a giant turnip.', 'A GIANT turnip?! Amazing.'],
-      ['The weather\'s been {wx} lately, hasn\'t it?', 'Tell me about it!'],
-      ['I\'m off to the market. Need anything?', 'Maybe a snack… or ten.'],
-      ['I heard there\'s a dragon nearby…', 'Dragons don\'t scare me! …much.'],
-      ['Your armor is so shiny!', 'Thanks! I polish it every day!'],
-      ['I lost my hat somewhere around here.', 'I\'ll keep an eye out!'],
-      ['What brings you to these parts?', 'Adventure! And snacks.'],
-      ['Have you ever seen a two-headed frog?', 'No… but now I want to!'],
-      ['I\'ve walked SO far today.', 'Your feet must be tired!'],
-      ['Know any good jokes?', 'Why did the knight run? Night was falling!'],
-      ['The stars were amazing last night.', 'I counted a million! Then fell asleep.'],
-      ['My cat learned a new trick.', 'Cats know tricks?!'],
-      ['They say there\'s treasure under the old oak.', 'I\'m digging there tomorrow!'],
-      ['You look strong! Been training?', 'Every day! Look at these muscles!'],
-      ['I\'m writing a song about heroes.', 'Can I be in it? Please?'],
-      ['Ever been to the {place}?', 'Not yet, but it\'s on my list!']
-    ],
-    jokes: ['What do you call a lazy kangaroo? A pouch potato!', 'Why don\'t skeletons fight? No guts!', 'What\'s a goblin\'s favorite snack? Goblin-cakes!', 'Why did the scarecrow get a medal? Outstanding in his field!', 'What do dragons eat? Fire-crackers!', 'How does a knight say goodbye? Sir-ender!'],
-    laughBack: ['HAHAHA! Good one!', '*snort* That\'s terrible. I love it!', 'Hehehe! Tell me another!', 'Ha! I\'m stealing that one.', 'BAHAHA!'],
-    shake: ['Let\'s shake on it, friend!', 'Pleasure to meet you!', 'A handshake for good luck!', 'Friends?'],
-    shakeBack: ['Friends!', 'Strong grip!', 'The pleasure is mine!', 'Deal!'],
-    high: ['High five!', 'Up top!', 'Gimme five!'],
-    highBack: ['YEAH!', '*SMACK!* Ow! Worth it!', 'Woo-hoo!'],
-    jam: ['Wanna make some music?', 'Let\'s jam together!', 'I\'ve got a tune, join in!'],
-    jamBack: ['Let\'s rock!', 'One, two, three, four!', 'I\'ll play the harmony!'],
-    jamEnd: ['We should start a band!', 'That was beautiful!', 'Encore! Encore!'],
-    dance: ['Wanna dance? I know a jig!', 'Dance party!', 'Bet you can\'t do the goblin shuffle!'],
-    danceBack: ['Watch my moves!', 'Oh, it\'s ON!', 'Spin! Spin! Spin!'],
-    gift: ['Here, I brought you something!', 'Take this, for good luck!', 'A little gift from the village!', 'I had extra. It\'s yours!'],
-    giftBack: ['For me?! Thank you!', 'Wow, you\'re so kind!', 'I\'ll treasure it forever!', 'You\'re the best!'],
-    spar: ['Care for a friendly spar?', 'Show me your moves!', 'Let\'s test our blades!'],
-    sparBack: ['En garde!', 'Ha! Prepare yourself!', 'Friendly, right? RIGHT?'],
-    sparEnd: ['Good match!', 'You\'re tough!', 'We\'re evenly matched!'],
-    bow: ['*bows politely*', 'Honored to meet a fellow warrior.', 'May your blade stay sharp.'],
-    bowBack: ['*bows back*', 'The honor is mine.', 'And may your shield stay strong.'],
-    bye: ['Well, I\'d better be off!', 'See you around!', 'Gotta go, take care!', 'Bye now!', 'Until next time, friend!', 'Off I go! Adventure awaits!', 'Stay safe out there!', 'Catch you later!'],
-    byeBack: ['Bye! Come back soon!', 'See ya!', 'Take care, {them}!', 'Safe travels!', 'Bye bye!'],
-    flee: ['Yikes! A monster! Bye!', 'Nope! I\'m outta here!', 'Good luck with THAT!']
-  };
+  const ROLES = [
+    { n: 'baker', e: '🥖', item: 'baguette', gift: 'a warm loaf of bread' }, { n: 'farmer', e: '🌾', item: 'turnip', gift: 'a crunchy apple' },
+    { n: 'merchant', e: '💰', item: 'coin purse', gift: 'a shiny trinket' }, { n: 'bard', e: '🎻', item: 'songbook', gift: 'a new song, written just for you' },
+    { n: 'fisher', e: '🎣', item: 'fish', gift: 'a fresh fish' }, { n: 'blacksmith', e: '⚒️', item: 'hammer', gift: 'a lucky horseshoe' },
+    { n: 'healer', e: '🌿', item: 'herb pouch', gift: 'a pouch of healing herbs' }, { n: 'scholar', e: '📚', item: 'big book', gift: 'a book of tales' },
+    { n: 'traveler', e: '🎒', item: 'walking stick', gift: 'a seashell from far away' }, { n: 'gardener', e: '🌻', item: 'watering can', gift: 'a sunflower' },
+    { n: 'mail carrier', e: '✉️', item: 'parcel', gift: 'a postcard' }, { n: 'kid', e: '🧒', item: 'pebble', gift: 'a cool rock', kid: true }
+  ];
+  const NAMES = ['Pip', 'Bramble', 'Odo', 'Mira', 'Tobias', 'Fern', 'Grizzle', 'Lark', 'Juniper', 'Hollis', 'Quill', 'Rosie', 'Thane', 'Wren', 'Bolt', 'Clover', 'Dax', 'Ember', 'Fizz', 'Gus', 'Hazel', 'Ivo', 'Jasper', 'Kip', 'Lulu', 'Mungo', 'Nell', 'Ozzie', 'Pebble', 'Ragna', 'Sprout', 'Tilda', 'Ulf', 'Vera', 'Wally', 'Yara', 'Zed', 'Barnaby', 'Cosmo', 'Daisy', 'Elric', 'Fable', 'Gwen', 'Hob', 'Iris', 'Jinx', 'Kestrel', 'Moss', 'Nimbus', 'Opal', 'Percy', 'Rook', 'Saffron', 'Tumble', 'Willa'];
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
 
-  /* ---------- making a visitor ---------- */
+  /* =================== WHAT THEY SAY =================== */
+  const L = {
+    hi: ["Well hello there!", "Oh! A fellow adventurer!", "Hey you! Nice day, huh?", "Greetings, friend!", "Ho there, traveler!", "Oh hi! Didn't see you there.", "Yo! What's up?", "Good {time}!", "Psst! Hey!", "Fancy meeting you here!", "Ahoy!", "Howdy, partner!", "Hiya, {me}! Remember me? No? Hi anyway!", "Oh good, a friendly face!", "Mind if I rest here a bit?", "Hello hello hello!"],
+    hiBack: ["Hi! I'm {me}!", "Hey there, {them}!", "Oh, hello! Welcome!", "Hiya! Nice to meet you!", "Greetings! I am {me} the brave!", "Hello, friend!", "Hey! Love your {vthing}!", "Ahoy to you too!", "Well met!", "Pull up a rock and sit!", "A visitor! Yay!"],
+    hiBackSad: ["Oh… hi. Sorry, rough day.", "Hey. I could use some company.", "Hi… glad you came by."],
+    bye: ["Well, I'd better be off!", "See you around!", "Gotta go, take care!", "Bye now!", "Until next time, friend!", "Off I go! Adventure awaits!", "Stay safe out there!", "Catch you later!", "This was fun! Bye!", "I'll tell everyone about you!", "My feet are itching to travel. Farewell!"],
+    byeBack: ["Bye! Come back soon!", "See ya!", "Take care, {them}!", "Safe travels!", "Bye bye!", "Don't be a stranger!", "Visit again sometime!", "Bring snacks next time!"],
+    filler: ["So, anyway…", "Oh! Also…", "Hey, guess what?", "Ooh, that reminds me…", "Wanna know something?", "Okay, okay, one more thing!"]
+  };
+  const TALK = [
+    ["Did you hear? The {role2} found a giant turnip.", "A GIANT turnip?! Amazing."], ["I'm off to the market. Need anything?", "Maybe a snack… or ten."],
+    ["I heard there's a dragon nearby…", "Dragons don't scare me! …much."], ["Your armor is so shiny!", "Thanks! I polish it every day!"],
+    ["I lost my hat somewhere around here.", "I'll keep an eye out!"], ["What brings you to these parts?", "Adventure! And snacks."],
+    ["Have you ever seen a two-headed frog?", "No… but now I want to!"], ["I've walked SO far today.", "Your feet must be tired!"],
+    ["The stars were amazing last night.", "I counted a million! Then fell asleep."], ["My cat learned a new trick.", "Cats know tricks?!"],
+    ["They say there's treasure under the old oak.", "I'm digging there tomorrow!"], ["You look strong! Been training?", "Every day! Look at these muscles!"],
+    ["I'm writing a song about heroes.", "Can I be in it? Please?"], ["Ever been to the {place}?", "Not yet, but it's on my list!"],
+    ["What's your favorite food?", "Anything with cheese. Or without. I'm not picky."], ["Do you ever get scared?", "Only of spiders. And thunder. And Tuesdays."],
+    ["I saw a rainbow this morning!", "Did you find the pot of gold?"], ["How old are you, anyway?", "{age} days! Practically ancient."],
+    ["I'm thinking of becoming an adventurer.", "Do it! Bring a sandwich."], ["Is it true you fight monsters?", "{monsters} of them so far!"],
+    ["Do you have a favorite color?", "Whatever color dragons are scared of."], ["I had the weirdest dream last night.", "Was there a giant cheese? There's always a giant cheese."],
+    ["Have you ever been on a boat?", "Once. The boat did not enjoy it."], ["My grandma says hi.", "Hi, grandma!"],
+    ["What do you do for fun?", "Play games, train, nap. Mostly nap."], ["I think a goblin stole my socks.", "Goblins LOVE socks. It's a known fact."],
+    ["The {place} is lovely this time of year.", "I'll have to visit!"], ["Do you believe in ghosts?", "I believe in RUNNING from ghosts."],
+    ["Wanna hear about my pet rock?", "Always. What's its name?"], ["I'm saving up for a pony.", "A pony! Can I ride it? Please?"]
+  ];
+  const ROLE_TALK = {
+    baker: [["The bread rose extra high today!", "Mmm, I can smell it from here!"], ["Ever tried a dragon-pepper muffin?", "Is it spicy? I bet it's spicy."], ["I've been up since 4 baking.", "That's dedication!"]],
+    farmer: [["The pumpkins are HUGE this year.", "Big enough to live in?"], ["A crow stole my best scarecrow's hat.", "Crows have no respect!"], ["My cow keeps mooing at the moon.", "Maybe she's singing!"]],
+    merchant: [["Wanna buy a slightly used shield? Kidding!", "Ha! I'll stick with mine."], ["Business is booming! Everyone wants potions.", "I could use a potion right now!"], ["I've got rare goods from across the sea.", "Ooh, like what?"]],
+    bard: [["I'm writing an epic about you!", "Make me sound taller!"], ["Every hero needs a theme song.", "Mine goes da-da-DAAA!"], ["The tavern crowd loves sad songs.", "Write one about running out of snacks."]],
+    fisher: [["I caught a fish THIS big yesterday!", "Sure you did. Sure."], ["The fish are biting today!", "Tell them to bite gently!"], ["Ever seen a glowing fish?", "No way! Where?!"]],
+    blacksmith: [["Your gear holds up nicely.", "It's been through a lot!"], ["My forge is hot enough to melt a dragon scale.", "Whoa. Don't tell the dragons."], ["Need a new blade? I'll give you a deal.", "I'll keep that in mind!"]],
+    healer: [["You look a bit tired. Drink water!", "Yes, healer! Right away!"], ["Chamomile cures almost anything.", "Even boredom?"], ["Remember to stretch after training.", "Stretching is my favorite part!"]],
+    scholar: [["Did you know snails can sleep for three years?", "Lucky snails."], ["I'm studying ancient runes.", "What do they say?"], ["The library got a new book on dragons!", "I need to read that!"]],
+    traveler: [["I just crossed the mountains!", "On foot?! Wow!"], ["Have you seen the {place}? Breathtaking.", "Someday I'll go!"], ["My map has a big X on it.", "X marks the spot! Treasure?"]],
+    gardener: [["My roses won first prize!", "Congrats! Can I smell them?"], ["Bees are my best friends.", "Do they hug you? Carefully?"], ["I planted a tree for every friend I have.", "Is there one for me?"]],
+    "mail carrier": [["Three letters for the baker, none for me.", "Aw. I'll write you one!"], ["A dog chased me all morning.", "Mail carrier problems!"], ["Rain or shine, the mail gets through!", "That's heroic!"]],
+    kid: [["Are you a REAL hero?", "The realest!"], ["Can I hold your {weapon}? Please?", "When you're bigger!"], ["I'm gonna be a warrior when I grow up!", "You'll be amazing!"], ["My mom says I have to be home by dinner.", "Better hurry then!"]]
+  };
+  const JOKES = ["What do you call a lazy kangaroo? A pouch potato!", "Why don't skeletons fight? No guts!", "What's a goblin's favorite snack? Goblin-cakes!", "Why did the scarecrow get a medal? Outstanding in his field!", "What do dragons eat? Fire-crackers!", "How does a knight say goodbye? Sir-ender!", "Why did the cookie go to the healer? It felt crummy!", "What do you call a sleeping dinosaur? A dino-snore!", "Why can't a nose be 12 inches long? Then it'd be a foot!", "What did the ocean say to the shore? Nothing, it just waved!", "Why did the wizard quit? Too much spell-checking!", "What do you call a bear with no teeth? A gummy bear!", "Why was the math book sad? Too many problems!", "How do trees get online? They log in!", "What do ghosts eat for dessert? I scream!", "Why don't eggs tell jokes? They'd crack up!"];
+  const LAUGH = ["HAHAHA! Good one!", "*snort* That's terrible. I love it!", "Hehehe! Tell me another!", "Ha! I'm stealing that one.", "BAHAHA!", "Ugh… that was awful. Again!", "*groans* …okay, that was funny.", "I'm crying! HAHA!"];
+  const RIDDLES = [
+    ["What has keys but can't open locks?", "a piano", "a goblin"], ["What gets wetter the more it dries?", "a towel", "a fish"],
+    ["What has a neck but no head?", "a bottle", "a ghost"], ["What can you catch but not throw?", "a cold", "a dragon"],
+    ["What has one eye but can't see?", "a needle", "a cyclops"], ["What goes up but never comes down?", "your age", "a balloon"],
+    ["What has hands but can't clap?", "a clock", "a mimic"], ["The more you take, the more you leave behind. What am I?", "footsteps", "cookies"],
+    ["What has a ring but no finger?", "a telephone", "a knight"], ["What runs but never walks?", "a river", "a rat"]
+  ];
+  const STORIES = [
+    ["Once, I got lost in the Whispering Forest…", "…and a friendly owl led me home!", "Owls are the best!"],
+    ["Last winter, a snowman came alive…", "…and asked ME for directions!", "Where was it going?!"],
+    ["I once arm wrestled a troll…", "…and I won! Okay, it was a small troll.", "Still counts!"],
+    ["There was a goblin who loved to knit…", "…he made scarves for the whole village!", "Best goblin ever."],
+    ["My uncle sailed to the edge of the map…", "…and found ANOTHER map!", "Maps all the way down!"],
+    ["I saw a dragon sneeze once…", "…it set its own tail on fire!", "Poor dragon! Hehe."],
+    ["A wizard turned my hat into a frog…", "…it's still my favorite hat. It hops now.", "Can I meet it?!"],
+    ["Long ago, a hero tamed a thunderstorm…", "…they say you can still hear it giggling.", "Spooky… and kind of cute."],
+    ["I found a door in a tree once…", "…behind it was a tiny tea party!", "Did you get any tea?"],
+    ["When I was little, I fell in the well…", "…and found three coins and a very surprised frog!", "Lucky you!"]
+  ];
+  const GOSSIP = [
+    ["The mayor tripped into the fountain today!", "No! In front of everyone?"], ["Someone's been leaving pies on doorsteps.", "A pie hero! I respect that."],
+    ["The tavern ran out of cocoa.", "A tragedy!"], ["Two goblins opened a hat shop.", "Are the hats any good?"],
+    ["The old wizard has a new pet. It's a cloud.", "How do you walk a cloud?"], ["The blacksmith's cat is now a knight.", "Sir Whiskers!"],
+    ["They're building a bridge to the {place}.", "Finally!"], ["A bard sang so badly a ghost left town.", "That's one way to do it!"]
+  ];
+  const FORTUNES = ["I see… snacks in your future. Many snacks.", "A great battle awaits! Against a sock.", "You will find something shiny very soon.", "Someone will tell you a terrible joke. It might be me.", "Your next nap will be legendary.", "Beware of puddles. Trust me.", "A friend will visit you soon! …Oh wait, that's me.", "You'll grow stronger than you can imagine!"];
+  const PLACES_NEAR = ["the big rock", "the old oak", "the river", "the hill with the windmill", "the crooked signpost", "that cloud shaped like a duck"];
+  const COMPLIMENTS = ["That {weapon} looks fierce!", "You have a very heroic face.", "Your {vthing2} is SO cool!", "You've grown so much, {me}!", "I heard your {ins} playing from the road. Lovely!", "You look really brave today.", "Your cape is magnificent.", "You have the best smile!"];
+  const COMP_BACK = ["Aw, thanks!", "*blushes* Stop it!", "You're too kind!", "That made my day!", "Really?! Thanks!"];
+  const COMP_RET = ["Your {vthing} is great too!", "And you're super nice!", "You look awesome yourself!", "Takes one to know one!"];
+
+  /* weather & time chatter */
+  function weatherTalk(env) {
+    if (env.kind === 'storm') return pick([["Whoa, hear that thunder?!", "I'm not scared! *jumps*"], ["This storm is wild!", "Let's stay away from tall trees!"]]);
+    if (env.kind === 'rain') return pick([["Rain, rain, go away!", "But puddles are fun!"], ["I forgot my umbrella.", "Share my hood!"]]);
+    if (env.kind === 'snow') return pick([["Snow! Wanna build a snowman?", "Let's make it look like a dragon!"], ["My toes are frozen!", "Wiggle them! It helps!"]]);
+    if (env.kind === 'fog') return pick([["I can barely see you in this fog!", "Spooky. I like it."], ["Foggy days are for ghost stories.", "Please no ghost stories!"]]);
+    if (env.hot) return pick([["It's SO hot today.", "I'm melting like butter!"], ["Got any lemonade?", "I wish!"]]);
+    if (env.cold) return pick([["Brrr! It's freezing!", "Hot cocoa time!"], ["My breath looks like dragon smoke!", "Hah! Mine too!"]]);
+    if (env.night) return pick([["The moon is so bright tonight.", "It's like a giant night-light!"], ["Shouldn't we be asleep?", "Heroes never sleep! …much."]]);
+    return pick([["What a lovely day!", "Perfect for an adventure!"], ["The sun feels nice.", "I could nap right here."], ["Not a cloud in the sky!", "Great day to be a hero!"]]);
+  }
+
+  /* =================== MAKING A VISITOR =================== */
   function makeVisitor() {
-    const G = W.G, warrior = Math.random() < .35, role = warrior ? null : pick(ROLES), race = pick(W.RACE_ORDER), gender = Math.random() < .5 ? 'male' : 'female';
-    const dna = W.makeDNA(Math.floor(Math.random() * 4294967295), gender, race, { weapon: pick(W.WEAPONS).id });
+    const warrior = Math.random() < .35, role = warrior ? null : pick(ROLES), race = pick(W.RACE_ORDER), gender = Math.random() < .5 ? 'male' : 'female';
+    const wpn = pick(W.WEAPONS), dna = W.makeDNA(Math.floor(Math.random() * 4294967295), gender, race, { weapon: wpn.id });
     const age = role && role.kid ? Math.floor(rnd(2, 4)) : warrior ? Math.floor(rnd(12, 80)) : Math.floor(rnd(6, 95));
     const rc = (W.RACES[race] || {}).name || race;
+    const ins = (W.INSTRUMENTS && W.INSTRUMENTS.length) ? pick(W.INSTRUMENTS) : null;
     return {
-      dna, age, warrior, role, race: rc, raceId: race, name: pick(NAMES), e: warrior ? '⚔️' : role.e,
-      title: warrior ? `${rc} warrior` : `${rc} ${role.n}`, ins: (W.INSTRUMENTS && W.INSTRUMENTS.length) ? pick(W.INSTRUMENTS).id : null,
+      dna, age, warrior, role, race: rc, raceId: race, name: pick(NAMES), e: warrior ? '⚔️' : role.e, kid: !!(role && role.kid),
+      title: warrior ? `${rc} warrior` : `${rc} ${role.n}`, ins: ins ? ins.id : null, insName: ins ? ins.name.toLowerCase() : 'flute',
+      wpnName: wpn.name.toLowerCase(), item: warrior ? wpn.name.toLowerCase() : role.item,
       traits: Math.random() < .3 && W.TRAITS ? [pick(Object.keys(W.TRAITS))] : [], build: Math.floor(rnd(-1, 2))
     };
   }
-  function chooseAct(v) {
-    const G = W.G, opts = [['talk', 4], ['joke', 2.5], ['shake', 2.5], ['high', 2], ['dance', 1.6], ['gift', v.warrior ? .6 : 2]];
-    if (G.instrument && W.Bard && v.ins && v.age >= 4) opts.push(['jam', 2]);
-    if (v.warrior && (G.age || 0) >= 3) { opts.push(['spar', 2]); opts.push(['bow', 1.5]); }
-    let tot = 0; opts.forEach(o => tot += o[1]); let r = Math.random() * tot; for (const o of opts) { r -= o[1]; if (r <= 0) return o[0]; } return 'talk';
-  }
-  function buildScript(v, act) {
-    const G = W.G, wx = (() => { try { const e = W.getEnv(G); return e.kind === 'rain' ? 'rainy' : e.kind === 'snow' ? 'snowy' : e.hot ? 'hot' : e.cold ? 'chilly' : 'lovely'; } catch (e) { return 'lovely'; } })();
-    const h = new Date().getHours(), vars = { me: G.name, them: v.name, role2: pick(ROLES).n, wx, place: pick(W.LANDSCAPES || [{ name: 'Crystal Grotto' }]).name, thing: pick(['cape', 'boots', 'hair', 'smile', 'style']), time: h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening' };
-    const s = [], V2 = (k, who, pose) => s.push({ who, txt: fill(pick(L[k]), vars), pose });
-    V2('hi', 'v', 'wave'); V2('hiBack', 'w', 'wave');
-    switch (act) {
-      case 'talk': { const t = pick(L.talk); s.push({ who: 'v', txt: fill(t[0], vars), pose: 'talk' }); s.push({ who: 'w', txt: fill(t[1], vars), pose: 'talk' }); break; }
-      case 'joke': s.push({ who: 'v', txt: pick(L.jokes), pose: 'talk' }); V2('laughBack', 'w', 'laugh'); s.push({ who: 'v', txt: pick(['Hehehe!', 'I knew you\'d like it!', 'Ha! Classic.']), pose: 'laugh' }); break;
-      case 'shake': V2('shake', 'v', 'shake'); V2('shakeBack', 'w', 'shake'); break;
-      case 'high': V2('high', 'v', 'high'); V2('highBack', 'w', 'high'); break;
-      case 'dance': V2('dance', 'v', 'dance'); V2('danceBack', 'w', 'dance'); s.push({ who: 'v', txt: pick(['Woo!', 'You\'ve got moves!', 'Look at us go!']), pose: 'dance' }); break;
-      case 'gift': V2('gift', 'v', 'gift'); V2('giftBack', 'w', 'cheer'); break;
-      case 'jam': V2('jam', 'v', 'jam'); V2('jamBack', 'w', 'jam'); s.push({ who: 'v', txt: '♪ ♫ ♪', pose: 'jam', long: true }); V2('jamEnd', 'w', 'cheer'); break;
-      case 'spar': V2('spar', 'v', 'ready'); V2('sparBack', 'w', 'ready'); s.push({ who: 'v', txt: '*CLANG! CLANG!*', pose: 'spar' }); V2('sparEnd', 'w', 'bow'); break;
-      case 'bow': V2('bow', 'v', 'bow'); V2('bowBack', 'w', 'bow'); break;
+
+  /* =================== ACTIVITIES =================== */
+  /* Each returns a list of lines. A line: { who:'v'|'w', txt, pose, lp (listener pose), near, prop, fx, long } */
+  const ACTS = {
+    talk: { w: 4, verb: 'chatted', run: (v, x) => { const pool = v.role && ROLE_TALK[v.role.n] && Math.random() < .6 ? ROLE_TALK[v.role.n] : TALK, t = pick(pool); return [x.V(t[0], 'talk'), x.W(t[1], 'talk')]; } },
+    weather: { w: 2, verb: 'talked about the weather', run: (v, x) => { const t = weatherTalk(x.env); return [x.V(t[0], 'talk'), x.W(t[1], 'talk')]; } },
+    gossip: { w: 1.6, ok: v => !v.warrior, verb: 'swapped village gossip', run: (v, x) => { const t = pick(GOSSIP); return [x.V(t[0], 'whisper', { near: true }), x.W(t[1], 'talk', { near: true })]; } },
+    joke: { w: 2.5, verb: 'laughed at silly jokes', run: (v, x) => [x.V(pick(JOKES), 'talk'), x.W(pick(LAUGH), 'laugh', { lp: 'laugh', fx: 'laugh' }), x.V(pick(["Hehehe!", "I knew you'd like it!", "Ha! Classic.", "I've got a million of 'em!"]), 'laugh', { lp: 'laugh' })] },
+    riddle: { w: 2, verb: 'traded riddles', run: (v, x) => { const r = pick(RIDDLES), right = Math.random() < .5; return [x.V("Riddle time! " + r[0], 'talk', { lp: 'think' }), x.W(right ? `Is it… ${r[1]}?` : `Hmm… ${r[2]}?`, 'think'), x.V(right ? pick(["Yes! You're clever!", "Correct! Wow!"]) : `Nope! It's ${r[1]}!`, right ? 'clap' : 'laugh', { lp: right ? 'cheer' : 'laugh' })]; } },
+    story: { w: 1.8, verb: 'shared stories', run: (v, x) => { const s = pick(STORIES); return [x.V(s[0], 'talk', { lp: 'listen' }), x.V(s[1], 'talk', { lp: 'listen' }), x.W(s[2], 'cheer')]; } },
+    compliment: { w: 1.6, verb: 'swapped compliments', run: (v, x) => [x.V(pick(COMPLIMENTS), 'talk'), x.W(pick(COMP_BACK), 'cheer'), x.W(pick(COMP_RET), 'talk')] },
+    directions: { w: 1.2, verb: 'gave directions', run: (v, x) => [x.V("Which way to the {place}?", 'think'), x.W(`That way! Past ${pick(PLACES_NEAR)}!`, 'point'), x.V(pick(["Thanks! You're a lifesaver!", "Perfect! I'd be lost without you!"]), 'wave')] },
+    fortune: { w: 1.2, verb: 'had their fortune told', run: (v, x) => [x.V("Want me to read your fortune?", 'talk'), x.W(pick(["Ooh, yes!", "Sure! Is it good?"]), 'cheer'), x.V(pick(FORTUNES), 'magic', { fx: 'magic', lp: 'listen' }), x.W(pick(["I knew it!", "Whoa…", "I'll be ready!"]), 'talk')] },
+    shake: { w: 2, verb: 'shook hands', run: (v, x) => [x.V(pick(["Let's shake on it, friend!", "Pleasure to meet you!", "A handshake for good luck!", "Friends?"]), 'shake', { near: true }), x.W(pick(["Friends!", "Strong grip!", "The pleasure is mine!", "Deal!"]), 'shake', { near: true, fx: 'shake' })] },
+    high: { w: 1.8, verb: 'high-fived', run: (v, x) => [x.V(pick(["High five!", "Up top!", "Gimme five!", "Double high five!"]), 'high', { near: true }), x.W(pick(["YEAH!", "*SMACK!* Ow! Worth it!", "Woo-hoo!"]), 'high', { near: true, fx: 'high' })] },
+    hug: { w: 1.2, verb: 'shared a big hug', ok: (v, G) => (G.stats.bond > 30 || Math.random() < .4), run: (v, x) => [x.V(pick(["You look like you need a hug!", "Bring it in, friend!"]), 'hug', { near: true }), x.W(pick(["Aww! *hug*", "Best hug ever!"]), 'hug', { near: true, fx: 'hug' })] },
+    dance: { w: 1.6, verb: 'danced a jig', run: (v, x) => [x.V(pick(["Wanna dance? I know a jig!", "Dance party!", "Bet you can't do the goblin shuffle!"]), 'dance', { fx: 'notes' }), x.W(pick(["Watch my moves!", "Oh, it's ON!", "Spin! Spin! Spin!"]), 'dance', { fx: 'notes' }), x.V(pick(["Woo!", "You've got moves!", "Look at us go!"]), 'dance', { fx: 'notes' })] },
+    danceoff: { w: 1, verb: 'had a dance-off', run: (v, x) => { const win = Math.random() < .5; return [x.V("Dance-off! Loser buys cocoa!", 'ready', { lp: 'ready' }), x.V("*does the windmill*", 'dance', { lp: 'clap', fx: 'notes' }), x.W("*does the worm*", 'dance', { lp: 'clap', fx: 'notes' }), x.V(win ? "Okay, okay, you win!" : "Ha! I win! Cocoa's on you!", win ? 'clap' : 'cheer', { lp: win ? 'cheer' : 'laugh' })]; } },
+    jam: { w: 2, verb: 'played music together', ok: (v, G) => G.instrument && W.Bard && v.ins && v.age >= 4, run: (v, x) => [x.V(pick(["Wanna make some music?", "Let's jam together!", "I've got a tune, join in!"]), 'talk'), x.W(pick(["Let's rock!", "One, two, three, four!", "I'll play the harmony!"]), 'jam', { lp: 'jam' }), x.V('♪ ♫ ♪', 'jam', { lp: 'jam', long: true, fx: 'jam' }), x.W(pick(["We should start a band!", "That was beautiful!", "Encore! Encore!"]), 'cheer')] },
+    sing: { w: 1.4, verb: 'sang a song together', run: (v, x) => [x.V(pick(["Know the Hero's Ballad? Sing with me!", "Let's sing! La la laaa!"]), 'sing', { fx: 'notes' }), x.W("♪ Fa la la, the hero's song ♪", 'sing', { lp: 'sing', fx: 'notes' }), x.V("♪ …and the dragon ran away! ♪", 'sing', { lp: 'sing', fx: 'notes' }), x.W(pick(["We sound great!", "Bravo! Bravo!"]), 'laugh')] },
+    gift: { w: 1.6, verb: 'got a gift', ok: v => !v.warrior, run: (v, x) => [x.V(`Here, I brought you ${v.role.gift}!`, 'gift', { near: true }), x.W(pick(["For me?! Thank you!", "Wow, you're so kind!", "I'll treasure it forever!", "You're the best!"]), 'cheer', { fx: 'gift' })] },
+    snack: { w: 1.6, verb: 'shared a snack', run: (v, x) => { const f = pick(["blueberry muffins", "apple slices", "cheese wedges", "honey cakes", "roasted nuts", "cinnamon buns"]); return [x.V(`I packed ${f}. Want some?`, 'gift', { near: true }), x.W(pick(["Yes please!", "You read my mind!", "My belly says YES!"]), 'eat', { lp: 'eat', near: true, fx: 'eat' }), x.V("*munch munch*", 'eat', { lp: 'eat', near: true }), x.W(pick(["Delicious!", "Best snack ever!", "I'm saving one for later."]), 'cheer')]; } },
+    juggle: { w: 1.2, ok: v => !v.kid, verb: 'watched a juggling show', run: (v, x) => [x.V("Wanna see a trick?", 'talk'), x.V("Ta-daaa!", 'juggle', { prop: 'juggle', lp: 'clap', long: true }), x.W(pick(["Whoa! How do you DO that?!", "Teach me! Teach me!", "*claps* Amazing!"]), 'clap')] },
+    catch: { w: 1.4, verb: 'played catch', run: (v, x) => [x.V("Wanna play catch?", 'talk'), x.W("Throw it here!", 'catch', { prop: 'ball', lp: 'catch', long: true }), x.V(pick(["Nice catch!", "You've got good hands!", "Woo! Again!"]), 'cheer', { lp: 'cheer' })] },
+    rps: { w: 1.6, verb: 'played rock-paper-scissors', run: (v, x) => { const H = [['✊', 'Rock'], ['✋', 'Paper'], ['✌️', 'Scissors']], a = Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 3), res = a === b ? 0 : (b - a + 3) % 3 === 1 ? 1 : -1; return [x.V("Rock, paper, scissors… SHOOT!", 'rps', { lp: 'rps' }), x.V(`${H[a][0]} ${H[a][1]}!`, 'rps', { lp: 'rps' }), x.W(`${H[b][0]} ${H[b][1]}! ` + (res === 0 ? "A tie!" : res > 0 ? "I win!" : "Aww, you win!"), res > 0 ? 'cheer' : res < 0 ? 'sad' : 'laugh', { lp: res > 0 ? 'laugh' : 'cheer' })]; } },
+    armwrestle: { w: 1.1, ok: v => !v.kid, verb: 'arm wrestled', run: (v, x) => { const win = Math.random() < .35 + x.G.stats.strength / 200; return [x.V("Arm wrestle? Winner gets bragging rights!", 'ready', { lp: 'ready' }), x.W("Nnnngh!", 'strain', { near: true, lp: 'strain' }), x.V("Hrrrrk!", 'strain', { near: true, lp: 'strain' }), x.W(win ? "YES! Victory!" : "Whoa, you're strong!", win ? 'cheer' : 'sad', { fx: win ? 'high' : null })]; } },
+    race: { w: 1.1, verb: 'had a race', run: (v, x) => { const win = Math.random() < .3 + x.G.stats.energy / 200; return [x.V("Race you to the tree and back! GO!", 'run', { lp: 'run', fx: 'race' }), x.W("*zoom zoom zoom*", 'run', { lp: 'run', fx: 'race' }), x.V(win ? "*pant* You're… so… fast!" : "Ha! Beat you!", win ? 'tired' : 'cheer', { lp: win ? 'cheer' : 'tired' })]; } },
+    photo: { w: 1, verb: 'posed for a painting', run: (v, x) => [x.V("Let's pose! A painter is sketching us!", 'pose', { lp: 'pose', near: true }), x.W("Say cheese!", 'pose', { near: true, fx: 'photo' }), x.V("Perfect! Frame-worthy!", 'cheer')] },
+    magic: { w: 1, ok: v => !v.warrior && (['scholar', 'healer', 'bard'].includes(v.role.n) || Math.random() < .3), verb: 'saw a magic trick', run: (v, x) => [x.V("Abra… cadabra!", 'magic', { fx: 'magic', lp: 'look' }), x.W(pick(["Sparkles! How?!", "Do it again!", "Whoa! Real magic!"]), 'cheer')] },
+    stargaze: { w: 2, ok: (v, G, env) => env.night && !env.wet, verb: 'gazed at the stars', run: (v, x) => [x.V("Look up! See that constellation?", 'lookup', { lp: 'lookup' }), x.W("It looks like a giant sword!", 'lookup', { lp: 'lookup' }), x.V("They call it the Warrior. Like you!", 'lookup', { lp: 'cheer' })] },
+    heal: { w: 3, ok: (v, G) => v.role && v.role.n === 'healer' && G.stats.health < 92, verb: 'got patched up by a healer', run: (v, x) => [x.V("You look banged up. Hold still…", 'magic', { near: true, fx: 'heal' }), x.W("Ooh, that feels better!", 'cheer')] },
+    sharpen: { w: 2.5, ok: (v, G) => v.role && v.role.n === 'blacksmith' && (G.age || 0) >= 3, verb: 'got their weapon polished', run: (v, x) => [x.V("Let me polish that {weapon} for you.", 'gift', { near: true, fx: 'sparkle' }), x.W("Wow, it's gleaming!", 'cheer')] },
+    letter: { w: 3, ok: v => v.role && v.role.n === 'mail carrier', verb: 'got a letter', run: (v, x) => { const from = pick(["a secret admirer", "the mayor", "a pen pal far away", "the dragon down the road", "someone named… Mom?"]); return [x.V(`Mail for {me}! It's from ${from}!`, 'gift', { near: true }), x.W(pick(["A letter? For me?!", "Ooh, let me read it!"]), 'cheer', { fx: 'gift' })]; } },
+    kidq: { w: 3, ok: v => v.kid, verb: 'answered a kid\'s questions', run: (v, x) => { const q = pick([["Why is the sky blue?", "Because it's happy!"], ["How many monsters have you beaten?", "{monsters}! And counting!"], ["Do heroes eat broccoli?", "Every day. It's the secret."], ["Can I be your sidekick?", "You already are!"]]); return [x.V(q[0], 'talk'), x.W(q[1], 'talk'), x.V(pick(["WHOA.", "Coooool!", "I'm telling everyone!"]), 'cheer')]; } },
+    spar: { w: 2, ok: (v, G) => v.warrior && (G.age || 0) >= 3, verb: 'had a friendly spar', run: (v, x) => [x.V(pick(["Care for a friendly spar?", "Show me your moves!", "Let's test our blades!"]), 'ready', { lp: 'ready' }), x.W(pick(["En garde!", "Ha! Prepare yourself!", "Friendly, right? RIGHT?"]), 'ready'), x.V('*CLANG! CLANG!*', 'spar', { lp: 'spar', fx: 'spar' }), x.W(pick(["Good match!", "You're tough!", "We're evenly matched!"]), 'bow', { lp: 'bow' })] },
+    bow: { w: 1.4, ok: v => v.warrior, verb: 'bowed to each other', run: (v, x) => [x.V(pick(["*bows politely*", "Honored to meet a fellow warrior.", "May your blade stay sharp."]), 'bow', { lp: 'bow' }), x.W(pick(["*bows back*", "The honor is mine.", "And may your shield stay strong."]), 'bow')] },
+    compare: { w: 1.6, ok: v => v.warrior, verb: 'compared weapons', run: (v, x) => [x.V(`Check out my ${v.wpnName}!`, 'ready', { lp: 'look' }), x.W("Nice! Here's my {weapon}!", 'ready', { lp: 'look' }), x.V(pick(["Ooh, well balanced!", "That's seen some battles!", "Fine craftsmanship!"]), 'talk')] },
+    teach: { w: 1.3, ok: (v, G) => v.warrior && (G.age || 0) >= 3, verb: 'learned a new move', run: (v, x) => [x.V("Want to learn my spinning slash?", 'talk'), x.V("Watch: spin, step, SLASH!", 'spar', { lp: 'look' }), x.W("Spin, step… SLASH!", 'spar', { fx: 'spar' }), x.V("You're a natural!", 'clap')] },
+    warstory: { w: 1.4, ok: v => v.warrior, verb: 'swapped battle stories', run: (v, x) => { const s = pick([["I once fought a yeti on a frozen lake.", "Did the ice crack?!"], ["A mimic tried to eat my boots last week.", "Mimics are the worst!"], ["I outran a swarm of angry bees.", "Bees are the real bosses."], ["I beat a skeleton at chess.", "Skeletons play chess?!"]]); return [x.V(s[0], 'talk', { lp: 'listen' }), x.W(s[1], 'talk'), x.V("True story!", 'cheer')]; } }
+  };
+  /* extra effects at the end of a visit, by activity */
+  const ACT_FX = { snack: { hunger: 8, happiness: 2 }, heal: { health: 10 }, sharpen: { strength: .6 }, jam: { fun: 3 }, sing: { fun: 3, happiness: 2 }, hug: { bond: 3, sadness: -4 }, stargaze: { wisdom: .6, happiness: 2 }, riddle: { wisdom: .8 }, story: { wisdom: .4 }, fortune: { happiness: 2 }, rps: { fun: 2 }, armwrestle: { strength: .4, courage: .2 }, race: { energy: -4, fun: 3 }, teach: { strength: .5, wisdom: .3 }, spar: { strength: .3, courage: .3 }, catch: { fun: 3 }, juggle: { fun: 2 }, dance: { fun: 2 }, danceoff: { fun: 3 }, joke: { happiness: 2 } };
+
+  function buildScript(v) {
+    const G = W.G, env = (() => { try { return W.getEnv(G); } catch (e) { return {}; } })();
+    const h = new Date().getHours(), wpn = W.WEAPONS.find(w => w.id === (G.dna && G.dna.weapon)) || { name: 'sword' };
+    const insName = G.instrument && W.INSTRUMENTS ? (W.INSTRUMENTS.find(i => i.id === G.instrument) || { name: 'flute' }).name.toLowerCase() : 'humming';
+    const vars = {
+      me: G.name, them: v.name, role2: pick(ROLES).n, place: pick(W.LANDSCAPES || [{ name: 'Crystal Grotto' }]).name, time: h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening',
+      vthing: pick(['cape', 'boots', 'hat', 'smile', 'style', 'hair']), vthing2: pick(['cape', 'boots', 'hair', 'armor', 'style']), weapon: wpn.name.toLowerCase(), ins: insName,
+      age: G.age || 0, monsters: (G.totals && G.totals.monsters) || 0
+    };
+    const mk = who => (txt, pose, o) => Object.assign({ who, txt: fill(txt, vars), pose }, o || {});
+    const x = { V: mk('v'), W: mk('w'), G, env };
+    const len = W.VISIT_LEN.find(l => l.id === ((G.settings && G.settings.visitLen) || 'normal')) || W.VISIT_LEN[1];
+    const sad = G.stats.sadness > 60 || G.stats.happiness < 25;
+    const s = [x.V(pick(L.hi), 'wave', { lp: 'wave' }), x.W(pick(sad ? L.hiBackSad : L.hiBack), 'wave')];
+    const used = new Set(), acts = [];
+    let ms = s.reduce((a, l) => a + lineMs(l), 0);
+    while (acts.length < len.max) {
+      const opts = Object.keys(ACTS).filter(k => !used.has(k) && (!ACTS[k].ok || ACTS[k].ok(v, G, env)));
+      if (!opts.length) break;
+      let tot = 0; opts.forEach(k => tot += ACTS[k].w); let r = Math.random() * tot, k = opts[0];
+      for (const o of opts) { r -= ACTS[o].w; if (r <= 0) { k = o; break; } }
+      used.add(k); acts.push(k);
+      const lines = ACTS[k].run(v, x);
+      if (acts.length > 1 && Math.random() < .45 && lines[0].who === 'v') lines[0].txt = pick(L.filler) + ' ' + lines[0].txt;
+      lines.forEach(l => { l.act = k; s.push(l); ms += lineMs(l); });
+      if (ms >= len.sec * 1000 - 3500) break;
     }
-    V2('bye', 'v', 'wave'); V2('byeBack', 'w', 'wave');
+    s.push(x.V(pick(L.bye), 'wave', { lp: 'wave' }), x.W(pick(L.byeBack), 'wave'));
+    v.acts = acts; v.len = len;
     return s;
   }
+  function lineMs(l) { return l.long ? 3800 : clamp(1100 + l.txt.length * 42, 1700, 4300); }
 
-  /* ---------- poses ---------- */
+  /* =================== POSES =================== */
   const alt = (t, ms) => Math.floor(t / ms) % 2;
   function poseFor(kind, t, who, v) {
     switch (kind) {
       case 'wave': return { armF: alt(t, 220) ? 2 : 3, eyes: 'happy', mouth: 'grin' };
       case 'talk': return { mouth: alt(t, 160) ? 'open' : 'smile', eyes: 'open', headDy: alt(t, 700) };
+      case 'whisper': return { mouth: alt(t, 200) ? 'o' : 'smile', eyes: 'open', headDy: 1 };
+      case 'listen': return { mouth: 'smile', eyes: alt(t, 2400) && (t % 2400) < 150 ? 'closed' : 'open', headDy: alt(t, 900) };
       case 'laugh': return { eyes: 'happy', mouth: 'grin', bob: alt(t, 120) ? -1 : 0, headDy: alt(t, 120) };
+      case 'think': return { eyes: alt(t, 900) ? 'closed' : 'open', mouth: 'neutral', headDy: 1, armF: 5 };
+      case 'point': return { armF: 3, wAng: 90, eyes: 'open', mouth: 'smile', weapon: false };
       case 'shake': return { armF: 1, wAng: 80, eyes: 'happy', mouth: 'smile', bob: alt(t, 160) ? -1 : 0, weapon: false };
       case 'high': return { armF: 2, eyes: 'happy', mouth: 'grin', weapon: false };
+      case 'hug': return { armF: 1, armB: 1, eyes: 'happy', mouth: 'smile', weapon: false };
       case 'dance': { const f = alt(t, 260); return { legs: f ? 1 : 2, armF: f ? 2 : 0, armB: f ? 0 : 2, bob: f ? -1 : 0, eyes: 'happy', mouth: 'grin' }; }
       case 'gift': return { armF: 1, eyes: 'happy', mouth: 'smile', weapon: false };
       case 'cheer': return { armF: 2, armB: 2, eyes: 'happy', mouth: 'grin', _dy: -Math.abs(Math.sin(t / 180)) * 3 };
+      case 'clap': return { armF: alt(t, 150) ? 1 : 2, armB: alt(t, 150) ? 1 : 2, eyes: 'happy', mouth: 'grin', weapon: false };
+      case 'sad': return { eyes: 'sad', mouth: 'neutral', headDy: 1 };
+      case 'tired': return { eyes: 'closed', mouth: 'o', headDy: 1, bob: alt(t, 300) ? -1 : 0 };
       case 'jam': { const ins = who === 'w' ? W.G.instrument : v.ins; const p = W.instrumentPose ? W.instrumentPose(ins) : {}; return Object.assign({}, p, { bob: alt(t, 300) ? -1 : 0 }); }
+      case 'sing': return { mouth: alt(t, 300) ? 'o' : 'open', eyes: 'happy', armF: 2, bob: alt(t, 400) ? -1 : 0 };
+      case 'eat': return { armF: alt(t, 350) ? 5 : 1, mouth: alt(t, 175) ? 'open' : 'smile', eyes: 'happy', weapon: false };
+      case 'juggle': return { armF: alt(t, 180) ? 2 : 1, armB: alt(t, 180) ? 1 : 2, eyes: 'open', mouth: 'grin', weapon: false };
+      case 'catch': return { armF: alt(t, 600) ? 2 : 1, eyes: 'open', mouth: 'grin', weapon: false };
+      case 'rps': return { armF: alt(t, 250) ? 2 : 1, eyes: 'angry', mouth: 'grin', weapon: false, bob: alt(t, 250) ? -1 : 0 };
+      case 'strain': return { armF: 1, eyes: 'angry', mouth: 'grin', bob: alt(t, 90) ? -1 : 0, weapon: false };
+      case 'run': { const f = alt(t, 90); return { legs: f ? 1 : 2, bob: f ? -1 : 0, armF: f ? 0 : 6, armB: f ? 6 : 0, eyes: 'open', mouth: 'grin' }; }
+      case 'pose': return { armF: 2, eyes: 'happy', mouth: 'grin' };
+      case 'magic': return { armF: 2, armB: 2, eyes: 'closed', mouth: 'o', bob: alt(t, 200) ? -1 : 0 };
+      case 'lookup': return { eyes: 'open', mouth: 'o', armF: 3, wAng: 120, weapon: false };
+      case 'look': return { eyes: 'open', mouth: 'o' };
       case 'ready': return { armF: 3, wAng: 40, eyes: 'angry', mouth: 'grin' };
       case 'spar': { const c = (t % 600) / 600; return { armF: c < .5 ? 3 : 1, wAng: c < .5 ? -30 + c * 300 : 120 - (c - .5) * 300, eyes: 'angry', mouth: 'grin', legs: alt(t, 300) ? 1 : 2 }; }
+      case 'throw': { const c = (t % 700) / 700; return { armF: c < .3 ? 3 : c < .5 ? 2 : 1, eyes: 'angry', mouth: 'grin', weapon: false }; }
+      case 'scared': return { eyes: 'sad', mouth: 'o', bob: alt(t, 110) ? -1 : 0, armF: 2, weapon: false };
       case 'bow': return { headDy: 2, armF: 0, eyes: 'closed', mouth: 'smile' };
     }
     return { eyes: 'open', mouth: 'smile' };
   }
 
-  /* ---------- timing ---------- */
+  /* =================== TIMING =================== */
   const expo = () => -Math.log(1 - Math.random());
   V.gap = () => { const G = W.G, f = W.VISIT_FREQ.find(x => x.id === ((G && G.settings.visitFreq) || 'sometimes')); return f ? f.gap : 0; };
   V.reschedule = () => { const g = V.gap(); V.nextAt = g ? performance.now() + g * Math.min(3, Math.max(.25, expo())) : 0; };
   V.inviteSoon = () => { V.soon = true; V.nextAt = performance.now() + 1500; };
-  function homeVisible() { const h = document.getElementById('v-home'), ov = document.getElementById('overlay-root'), sh = document.getElementById('sheet-root'); return h && h.classList.contains('active') && !document.hidden && !(ov && ov.childElementCount) && !(sh && sh.childElementCount); }
-  function canStart(G) { return G && G.stage === 'alive' && !G.needsName && !G.sleeping && !G.ko && !(W.Enemies && W.Enemies.cur) && A.act !== 'music' && homeVisible(); }
+  function homeVisible() { const h = $('v-home'), ov = $('overlay-root'), sh = $('sheet-root'); return h && h.classList.contains('active') && !document.hidden && !(ov && ov.childElementCount) && !(sh && sh.childElementCount); }
+  const enemy = () => { const e = W.Enemies && W.Enemies.cur; return e && e.state !== 'leave' && e.state !== 'dead' ? e : null; };
+  function canStart(G) { return G && G.stage === 'alive' && !G.needsName && !G.sleeping && !G.ko && !enemy() && A.act !== 'music' && homeVisible(); }
 
   function begin(now) {
-    const G = W.G, v = makeVisitor(), fromRight = A.x < 64, stop = Math.max(14, Math.min(114, A.x + (fromRight ? 20 : -20)));
-    v.x = fromRight ? 142 : -14; v.dir = fromRight ? -1 : 1; v.stop = stop; v.state = 'enter'; v.act = chooseAct(v); v.script = buildScript(v, v.act); v.step = -1; v.stepT = 0; v.lockX = A.x; v.t0 = now;
-    V.cur = v; A.force('look', 60000); A.forced = true;
+    const v = makeVisitor(), fromRight = A.x < 64, stop = clamp(A.x + (fromRight ? 20 : -20), 14, 114);
+    v.x = fromRight ? 142 : -14; v.dir = fromRight ? -1 : 1; v.stop = stop; v.state = 'enter'; v.script = buildScript(v); v.step = -1; v.stepT = 0; v.lockX = A.x; v.t0 = now; v.paused = 0;
+    V.cur = v; A.force('look', 180000); A.forced = true;
   }
-  function finishVisit(v, now, fled) {
-    const G = W.G;
-    if (!fled) {
-      const fx = { bond: 2, fun: 5, happiness: 4, sadness: -3 }, out = W.Game.applyFx(fx, 1, false); let gift = 0;
-      if (v.act === 'gift') { gift = Math.floor(rnd(2, 6)); G.coins += gift; try { W.Particles.add({ kind: 'coin', x: A.x, y: GY() - 18, vx: 0, vy: -30, g: 90, life: 900 }); W.audio.play('coin'); } catch (e) { } }
-      const T = G.totals; T.visitors = (T.visitors || 0) + 1; T.visitRaces = T.visitRaces || []; if (!T.visitRaces.includes(v.raceId)) T.visitRaces.push(v.raceId);
-      T['v_' + v.act] = (T['v_' + v.act] || 0) + 1; if (v.warrior) T.visitWarriors = (T.visitWarriors || 0) + 1; else T.visitVillagers = (T.visitVillagers || 0) + 1;
-      const verb = { talk: 'had a nice chat', joke: 'laughed at silly jokes', shake: 'shook hands', high: 'high-fived', dance: 'danced a jig', gift: `traded gifts (+${gift} coins)`, jam: 'played music together', spar: 'had a friendly spar', bow: 'bowed to each other' }[v.act];
-      W.Game.log('event', `👋 ${G.name} met ${v.name} the ${v.title} ${v.e} and they ${verb}.`);
-      try { if (W.UI && W.UI.hud) W.UI.hud(); } catch (e) { }
-      if (W.Game.checkBadges) W.Game.checkBadges(); W.Game.save();
-    }
+  function finishVisit(v, now) {
+    const G = W.G, fx = { bond: 2, fun: 5, happiness: 4, sadness: -3 };
+    (v.acts || []).forEach(a => { const f = ACT_FX[a]; if (f) for (const k in f) fx[k] = (fx[k] || 0) + f[k]; });
+    W.Game.applyFx(fx, 1, false);
+    let gift = 0;
+    if ((v.acts || []).includes('gift')) { gift = Math.floor(rnd(2, 6)); G.coins += gift; try { W.Particles.add({ kind: 'coin', x: A.x, y: GY() - 18, vx: 0, vy: -30, g: 90, life: 900 }); W.audio.play('coin'); } catch (e) { } }
+    const T = G.totals; T.visitors = (T.visitors || 0) + 1; T.visitRaces = T.visitRaces || []; if (!T.visitRaces.includes(v.raceId)) T.visitRaces.push(v.raceId);
+    (v.acts || []).forEach(a => { T['v_' + a] = (T['v_' + a] || 0) + 1; }); if (v.warrior) T.visitWarriors = (T.visitWarriors || 0) + 1; else T.visitVillagers = (T.visitVillagers || 0) + 1;
+    const verbs = (v.acts || []).map(a => ACTS[a].verb + (a === 'gift' && gift ? ` (+${gift} coins)` : ''));
+    if (v.foughtWin) verbs.push('beat a monster together');
+    const list = verbs.length > 1 ? verbs.slice(0, -1).join(', ') + ' and ' + verbs[verbs.length - 1] : (verbs[0] || 'said hi');
+    W.Game.log('event', `👋 ${G.name} met ${v.name} the ${v.title} ${v.e}. They ${list}.`);
+    try { if (W.UI && W.UI.hud) W.UI.hud(); } catch (e) { }
+    if (W.Game.checkBadges) W.Game.checkBadges(); W.Game.save();
+    leave(v, now, 22);
+  }
+  function leave(v, now, speed) {
     if (W.Bard && W.Bard.playing && W.Bard.playing.who === 'preview') W.Bard.stop();
-    v.state = 'leave'; v.dir = v.x < A.x ? -1 : 1; v.speed = fled ? 50 : 22;
-    A.forced = false; A.start('idle', 1200, {}, now);
+    v.state = 'leave'; v.dir = v.x < A.x ? -1 : 1; v.speed = speed || 22; v.prop = null;
+    A.forced = false; if (!W.G.ko && !W.G.sleeping && !enemy()) A.start('idle', 1200, {}, now);
   }
 
-  /* ---------- per-frame ---------- */
+  /* =================== BUBBLES (HTML, sharp text, never overlapping) =================== */
+  const VB = document.createElement('div'); VB.id = 'vbubble';
+  let vbHide = 0, wShownAt = 0, vShownAt = 0, styled = false;
+  (function () {
+    const wrap = $('screenwrap'); if (wrap) wrap.appendChild(VB);
+    const st = document.createElement('style'); st.id = 'vbubble-css';
+    st.textContent = [
+      '#vbubble{position:absolute;z-index:6;display:none;width:max-content;max-width:64%;pointer-events:none;background:#e2f6ec;color:#1d2a24;border:2px solid #2f8f6a;border-radius:10px;box-shadow:0 3px 0 rgba(10,30,20,.35);transition:left .12s linear,top .12s linear}',
+      '#vbubble.on{display:block;animation:vbPop .18s ease-out}',
+      '@keyframes vbPop{from{opacity:.3;scale:.92}to{opacity:1;scale:1}}',
+      '#vbubble .vb-who{display:block;font-size:.78em;font-weight:900;color:#1f7a55;letter-spacing:.2px;margin-bottom:1px;white-space:nowrap}',
+      '#vbubble::before,#vbubble::after{content:"";position:absolute;left:var(--vtail,50%);width:0;height:0;border-style:solid;border-color:transparent}',
+      '#vbubble::before{bottom:-9px;margin-left:-8px;border-width:9px 8px 0;border-top-color:#2f8f6a}',
+      '#vbubble::after{bottom:-6px;margin-left:-6px;border-width:7px 6px 0;border-top-color:#e2f6ec}',
+      /* the Warrior's bubble can be slid sideways/up; keep its tail on the Warrior */
+      '#bubble{transition:left .12s linear,top .12s linear,translate .12s linear}',
+      '#bubble::after{left:calc(var(--tail, 50%) - var(--vdx, 0px)) !important}'
+    ].join('\n');
+    document.head.appendChild(st);
+  })();
+  function styleLikeWarrior() {
+    if (styled) return; const wb = $('bubble'); if (!wb) return; styled = true;
+    const cs = getComputedStyle(wb);
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach(p => { if (cs[p]) VB.style[p] = cs[p]; });
+    VB.style.webkitFontSmoothing = 'antialiased';
+  }
+  function showV(v, txt, ms) {
+    styleLikeWarrior();
+    const esc = W.esc || (s => s);
+    VB.innerHTML = `<span class="vb-who">${v.e} ${esc(v.name)}</span>${esc(txt)}`;
+    VB.classList.remove('on'); void VB.offsetWidth; VB.classList.add('on');
+    vShownAt = performance.now(); clearTimeout(vbHide); vbHide = setTimeout(hideV, ms);
+    loop();
+  }
+  function hideV() { VB.classList.remove('on'); }
+  function sayW(txt, ms) { try { if (W.UI && W.UI.say) W.UI.say(txt, ms); else W.bus.emit('say', txt); } catch (e) { } A.lastSay = performance.now(); }
+  if (W.UI && W.UI.say) { const say0 = W.UI.say; W.UI.say = function () { wShownAt = performance.now(); const r = say0.apply(this, arguments); loop(); return r; }; }
+
+  let looping = false;
+  function loop() { if (!looping) { looping = true; requestAnimationFrame(place); } }
+  const hit = (a, b, g) => a.l < b.l + b.w + g && b.l < a.l + a.w + g && a.t < b.t + b.h + g && b.t < a.t + a.h + g;
+  function place() {
+    const wb = $('bubble'), cv = $('screen'), vOn = VB.classList.contains('on'), wOn = wb && !wb.classList.contains('hidden');
+    if (!vOn && !V.cur) { if (wb) { wb.style.translate = ''; wb.style.removeProperty('--vdx'); wb.style.maxWidth = ''; } looping = false; return; }
+    requestAnimationFrame(place);
+    if (!cv || !cv.clientWidth) return;
+    const wrapW = cv.parentElement.clientWidth, sx = cv.clientWidth / 128, sy = cv.clientHeight / 114, both = vOn && wOn;
+    if (wb) wb.style.maxWidth = both ? '48%' : '';
+    VB.style.maxWidth = both ? '48%' : '64%';
+    let vr = null, wr = null;
+    if (vOn) {
+      const v = V.cur, a = v && v.anc, hx = cv.offsetLeft + (a ? a.headX : (v ? v.x : 64)) * sx, ht = cv.offsetTop + (a ? a.top : 70) * sy, bw = VB.offsetWidth, bh = VB.offsetHeight;
+      vr = { l: clamp(hx - bw / 2, 6, Math.max(6, wrapW - bw - 6)), t: Math.max(6, ht - bh - 12), w: bw, h: bh, hx };
+    }
+    if (wOn) { const a = A.anc; wr = { l: wb.offsetLeft, t: wb.offsetTop, w: wb.offsetWidth, h: wb.offsetHeight, hx: cv.offsetLeft + (a ? a.headX : A.x) * sx }; }
+    let wdx = 0, wdy = 0, vdx = 0, vdy = 0;
+    if (vr && wr && hit(wr, vr, 6)) {
+      const g = 6, wLeft = wr.hx <= vr.hx, Lr = wLeft ? wr : vr, Rr = wLeft ? vr : wr, need = (Lr.l + Lr.w + g) - Rr.l;
+      let sL = Math.max(-need / 2, 4 - Lr.l), sR = need + sL;
+      if (Rr.l + Rr.w + sR > wrapW - 4) { sR = wrapW - 4 - (Rr.l + Rr.w); sL = sR - need; }
+      const vertOverlap = Lr.t < Rr.t + Rr.h + g && Rr.t < Lr.t + Lr.h + g;
+      if (vertOverlap && Lr.l + sL >= 4 && Math.abs(sL) < wrapW * .35 && Math.abs(sR) < wrapW * .35) { if (wLeft) { wdx = sL; vdx = sR; } else { vdx = sL; wdx = sR; } }
+      else {
+        /* not enough room side by side: stack them, older line on top */
+        const wOld = wShownAt <= vShownAt, O = wOld ? wr : vr, N = wOld ? vr : wr;
+        let oy = (N.t - g - O.h) - O.t, ny = 0;
+        if (O.t + oy < 2) { oy = 2 - O.t; ny = (O.t + oy + O.h + g) - N.t; }
+        if (wOld) { wdy = oy; vdy = ny; } else { vdy = oy; wdy = ny; }
+      }
+    }
+    if (wb) { wb.style.translate = wdx || wdy ? `${Math.round(wdx)}px ${Math.round(wdy)}px` : ''; wb.style.setProperty('--vdx', Math.round(wdx) + 'px'); }
+    if (vr) { const L = Math.round(vr.l + vdx), T = Math.round(vr.t + vdy); VB.style.left = L + 'px'; VB.style.top = T + 'px'; VB.style.setProperty('--vtail', Math.round(clamp(vr.hx - L, 12, vr.w - 12)) + 'px'); }
+  }
+
+  /* =================== MONSTER DURING A VISIT =================== */
+  const BATTLE = {
+    warrior: ["A {m}! I'll take the flank!", "Back to back, {me}!", "Finally, some action!", "Draw your {weapon}!", "Not on my watch, {m}!"],
+    villager: ["A {m}?! I'll help!", "Get away from my friend!", "I've got a {item} and I'm not afraid to throw it!", "Leave {me} alone, you {m}!"],
+    kid: ["Eek! A {m}! …I'll throw pebbles!", "I'm helping! I'm HELPING!", "Go away, meanie!"]
+  };
+  const HITL = { warrior: ["Take that!", "Hyah!", "Got 'em!", "Ha!"], villager: ["Bonk!", "Eat {item}!", "Bullseye!", "Ha!"], kid: ["Pew pew!", "Got it!", "Bonk!"] };
+  const MISSL = ["Missed!", "Whoops!", "Darn, too quick!", "Hold still!"];
+  const KILLL = ["Ha! Got it!", "One less {m}!", "And STAY out!", "That's how it's done!"];
+  const WINV = ["Phew! Great teamwork!", "We showed that {m}!", "Did you see that?!", "Teamwork makes the dream work!"];
+  const WINW = ["We make a great team!", "Thanks for the help!", "High five, partner!", "You were amazing!"];
+  const FLEDV = ["Phew, it's gone.", "Is it gone? …It's gone.", "Next time, we'll get it!"];
+  const FLEDW = ["Yeah… next time.", "Thanks for sticking around!", "At least we're okay!"];
+  const kindOf = v => v.warrior ? 'warrior' : v.kid ? 'kid' : 'villager';
+  function bvars(v, e) { const G = W.G, wpn = W.WEAPONS.find(w => w.id === (G.dna && G.dna.weapon)) || { name: 'sword' }; return { m: e ? e.k.name.toLowerCase() : 'monster', me: G.name, item: v.item, weapon: wpn.name.toLowerCase() }; }
+  function startBattle(v, e, now) {
+    v.prev = v.state === 'enter' ? 'enter' : 'talk'; v.state = 'battle'; v.bT = now; v.foe = e; v.nextAtk = now + 1100 + rnd(0, 500); v.atks = 0; v.prop = null;
+    const T = W.G.totals; T.visitFights = (T.visitFights || 0) + 1;
+    showV(v, fill(pick(BATTLE[kindOf(v)]), bvars(v, e)), 2200);
+    try { W.Particles.add({ kind: 'excl', x: v.x, y: GY() - 26, vy: -2, life: 700 }); } catch (er) { }
+  }
+  function battleSpot(v, e) {
+    const sg = Math.sign(e.x - A.x) || 1;
+    if (v.warrior) { let t = e.x + sg * 13; if (t < 8 || t > 120) t = A.x - sg * 15; return clamp(t, 8, 120); }
+    return clamp(A.x - sg * 14, 8, 120);                     /* villagers & kids throw from behind your Warrior */
+  }
+  /* finishing blow: sent through the game's own "tap a monster" code so all the normal rewards happen */
+  function tapEnemy(e) {
+    const wrap = $('screenwrap'), cv = $('screen'); if (!wrap || !cv) return false;
+    const r = cv.getBoundingClientRect(); if (!r.width) return false;
+    const cx = r.left + e.x / 128 * r.width, cy = r.top + (e.y - e.k.h / 2) / 114 * r.height, T = W.G.totals, b0 = T.bonks || 0, w0 = T.bonkWins || 0;
+    let ev; try { ev = new PointerEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true, cancelable: true }); } catch (er) { ev = new MouseEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true, cancelable: true }); }
+    wrap.dispatchEvent(ev);
+    T.bonks = b0; T.bonkWins = w0;                          /* the visitor did it, not your finger */
+    return true;
+  }
+  function creditJournal(v) {
+    const J = W.G.journal; if (!J || !J.length) return; const now = Date.now();
+    [J[0], J[J.length - 1]].forEach(j => { if (j && now - (j.t || 0) < 4000 && /and you beat/.test(j.txt)) j.txt = j.txt.replace('and you beat', `and ${v.name} the ${v.title} beat`); });
+  }
+  function visitorAttack(v, e, now) {
+    const kind = kindOf(v), p = kind === 'warrior' ? .62 : kind === 'kid' ? .38 : .48, landed = Math.random() < p;
+    v.atks++;
+    if (kind !== 'warrior') v.proj = { x0: v.x, y0: GY() - 14, x1: e.x, y1: e.y - e.k.h / 2, t0: now, dur: 380, item: v.item };
+    const resolve = () => {
+      const cur = W.Enemies && W.Enemies.cur; if (cur !== e || e.state === 'leave' || e.state === 'dead' || V.cur !== v) return;
+      const vars = bvars(v, e);
+      if (!landed) { if (Math.random() < .5) showV(v, pick(MISSL), 1200); try { W.Particles.add({ kind: 'sparkle', x: e.x + rnd(-4, 4), y: e.y - e.k.h / 2, vy: -6, life: 400 }); } catch (er) { } return; }
+      const t = performance.now();
+      if (e.hp > 1 && !(v.atks === 1 && e.state !== 'fight' && Math.random() < .5)) {
+        e.hp--; e.hitT = t; try { W.audio.play('hit'); W.Particles.burst('star', e.x, e.y - e.k.h / 2, 3, { speed: 22, life: 450 }); } catch (er) { }
+        if (Math.random() < .6) showV(v, fill(pick(HITL[kind]), vars), 1300);
+      } else {
+        /* either the finishing blow, or a first hit that gives a scared Warrior the courage to fight */
+        const finishing = e.hp <= 1;
+        tapEnemy(e);
+        if (finishing) { v.killed = true; const T = W.G.totals; T.visitKills = (T.visitKills || 0) + 1; creditJournal(v); showV(v, fill(pick(KILLL), vars), 1800); }
+        else showV(v, "C'mon, {me}! Together!".replace('{me}', W.G.name), 1600);
+      }
+    };
+    if (v.proj) setTimeout(resolve, 380); else resolve();
+  }
+  function endBattle(v, now, won) {
+    const vars = bvars(v, v.foe);
+    v.state = v.prev === 'enter' ? 'enter' : 'talk'; v.paused += now - v.bT; v.foe = null; v.proj = null; v.lockX = A.x;
+    v.stop = clamp(A.x + (v.x >= A.x ? 20 : -20), 14, 114);
+    if (won) v.foughtWin = true;
+    /* a quick chat about what just happened, then the visit carries on */
+    const after = [{ who: 'v', txt: fill(pick(won ? WINV : FLEDV), vars), pose: won ? 'cheer' : 'talk', lp: won ? 'cheer' : 'listen' }, { who: 'w', txt: fill(pick(won ? WINW : FLEDW), vars), pose: won ? 'high' : 'talk', near: won, fx: won ? 'high' : null }];
+    if (v.state === 'talk') { v.script.splice(Math.max(0, v.step + 1), 0, ...after); v.stepT = now - 99999; }
+    else v.script.splice(2, 0, ...after);
+    A.force('look', 180000); A.forced = true;
+    if (W.Game.checkBadges) W.Game.checkBadges();
+  }
+
+  /* =================== PER FRAME =================== */
   const upd0 = A.update;
   A.update = function (now, G, env) {
     const r = upd0.apply(this, arguments);
-    try { tick(now, G); } catch (e) { console.error(e); V.cur = null; A.forced = false; }
+    try { tick(now, G); } catch (e) { console.error(e); V.cur = null; A.forced = false; hideV(); }
     return r;
   };
   function tick(now, G) {
@@ -174,113 +462,177 @@
       V.soon = false; begin(now); V.reschedule(); return;
     }
     const dt = Math.min(100, now - (v.lt || now)) / 1000; v.lt = now;
-    if (now - v.t0 > 45000) { V.cur = null; A.forced = false; return; }
-    if (v.state !== 'leave' && ((W.Enemies && W.Enemies.cur) || G.sleeping || G.ko)) { v.bubble = { txt: pick(L.flee), until: now + 1500 }; finishVisit(v, now, true); }
+    const cap = (v.len ? v.len.sec : 22) * 2500 + 30000;
+    if (v.state !== 'leave' && v.state !== 'battle' && now - v.t0 - v.paused > cap) { leave(v, now, 30); }
+    if (now - v.t0 > cap + 120000) { V.cur = null; A.forced = false; hideV(); return; }
+    /* asleep or knocked out: say goodbye */
+    if (v.state !== 'leave' && (G.sleeping || G.ko)) { showV(v, G.ko ? `Oh no! Hang in there, ${G.name}! I'll get a healer!` : "Shh… sweet dreams. Bye!", 2200); leave(v, now, G.ko ? 46 : 22); }
+    /* a monster turned up mid-visit */
+    const e = enemy();
+    if (e && (v.state === 'enter' || v.state === 'talk')) startBattle(v, e, now);
+    if (v.state === 'battle') {
+      const cur = W.Enemies && W.Enemies.cur;
+      if (!cur || cur !== v.foe || cur.state === 'leave' || cur.state === 'dead') { endBattle(v, now, !!(cur && cur.state === 'dead') || (!cur && v.killed) || (cur && cur.state === 'dead')); }
+      else {
+        const tx = battleSpot(v, cur), d = tx - v.x;
+        v.x += Math.sign(d) * Math.min(Math.abs(d), 40 * dt); v.walk = Math.abs(d) > .8; v.dir = cur.x >= v.x ? 1 : -1;
+        if (!v.walk) {
+          const kind = kindOf(v), t = now - v.t0;
+          v.pose = kind === 'warrior' ? (now - (v.lastSwing || 0) < 600 ? poseFor('spar', t, 'v', v) : poseFor('ready', t, 'v', v)) : kind === 'kid' && cur.state !== 'fight' ? poseFor(now - (v.lastSwing || 0) < 500 ? 'throw' : 'scared', t, 'v', v) : poseFor(now - (v.lastSwing || 0) < 500 ? 'throw' : 'ready', t, 'v', v);
+          if (now > v.nextAtk && ['standoff', 'fight', 'scare'].includes(cur.state)) { v.nextAtk = now + 1000 + rnd(0, 600); v.lastSwing = now; visitorAttack(v, cur, now); }
+        }
+      }
+      if (v.walk) walkPose(v, now);
+      return;
+    }
     if (v.state === 'enter') {
       const d = v.stop - v.x; v.x += Math.sign(d) * Math.min(Math.abs(d), 24 * dt); v.dir = d >= 0 ? 1 : -1; v.walk = true;
       A.x = v.lockX; A.dir = v.x > A.x ? 1 : -1;
       if (Math.abs(d) < .6) { v.state = 'talk'; v.walk = false; v.dir = A.x > v.x ? 1 : -1; v.step = -1; v.stepT = now; }
     }
     if (v.state === 'talk') {
-      A.x = v.lockX; A.dir = v.x > A.x ? 1 : -1;
-      const cur = v.script[v.step], dur = cur ? (cur.long ? 3600 : Math.max(1500, 900 + cur.txt.length * 38)) : 0;
+      A.x = v.lockX; A.dir = v.x > A.x ? 1 : -1; A.forced = true;
+      const cur = v.script[v.step], dur = cur ? lineMs(cur) : 0;
       if (v.step < 0 || now - v.stepT > dur) {
         v.step++; v.stepT = now;
-        if (v.step >= v.script.length) { finishVisit(v, now, false); }
-        else {
-          const ln = v.script[v.step];
-          if (ln.who === 'v') v.bubble = { txt: ln.txt, until: now + (ln.long ? 3600 : Math.max(1500, 900 + ln.txt.length * 38)) };
-          else { W.bus.emit('say', ln.txt); A.lastSay = now; }
-          if (ln.pose === 'jam' && W.Bard && W.G.settings.sfx !== false && !v.jammed) { v.jammed = true; try { W.Bard.preview(G.instrument, { tier: Math.min(3, Math.floor((G.age || 0) / 10) + 1), maxBeats: 12 }); } catch (e) { } }
-          if (ln.pose === 'high' && ln.who === 'w') { try { W.Particles.burst('star', (A.x + v.x) / 2, GY() - 22, 6, { speed: 24, life: 500 }); W.audio.play('hit'); } catch (e) { } }
-          if (ln.pose === 'shake' && ln.who === 'w') { try { W.Particles.burst('sparkle', (A.x + v.x) / 2, GY() - 12, 5, { speed: 16, life: 500 }); } catch (e) { } }
-          if (ln.pose === 'spar') { try { W.audio.play('hit'); setTimeout(() => W.audio.play('hit'), 300); W.Particles.burst('sparkle', (A.x + v.x) / 2, GY() - 16, 8, { speed: 26, life: 400 }); } catch (e) { } }
-          if (ln.pose === 'laugh' || ln.pose === 'cheer') { try { W.Particles.add({ kind: 'heart', x: A.x, y: GY() - 26, vy: -12, life: 1000 }); } catch (e) { } }
-        }
+        if (v.step >= v.script.length) { finishVisit(v, now); }
+        else onLine(v, v.script[v.step], now, G);
       }
       if (V.cur && v.state === 'talk') {
         const ln = v.script[v.step], t = now - v.t0;
-        if (ln) { v.pose = poseFor(ln.pose, t, 'v', v); A.pose = Object.assign({}, A.pose, poseFor(ln.pose, t + 90, 'w', v)); if (A.pose._dy) { A.dy = A.pose._dy; } }
-        if (ln && (ln.pose === 'jam' || ln.pose === 'dance') && Math.floor(t / 400) !== Math.floor((t - 50) / 400)) { try { W.Particles.add({ kind: 'note', x: (A.x + v.x) / 2 + rnd(-10, 10), y: GY() - 26, vy: -14, vx: rnd(-6, 6), life: 1300, col: pick(['#ffd84a', '#7ee8c8', '#ff9ad0', '#9bb8ff']) }); } catch (e) { } }
+        if (ln) {
+          /* move closer for handshakes / hugs, back to talking distance otherwise */
+          const side = v.stop >= A.x ? 1 : -1, tx = ln.near ? A.x + side * 11 : v.stop, d = tx - v.x;
+          if (Math.abs(d) > .4) { v.x += Math.sign(d) * Math.min(Math.abs(d), 30 * dt); }
+          v.dir = A.x > v.x ? 1 : -1;
+          const vp = ln.who === 'v' ? ln.pose : (ln.lp || 'listen'), wp = ln.who === 'w' ? ln.pose : (ln.lp || 'listen');
+          v.pose = poseFor(vp, t, 'v', v);
+          A.pose = Object.assign({}, A.pose, poseFor(wp, t + 90, 'w', v)); if (A.pose._dy) A.dy = A.pose._dy;
+          if ((ln.fx === 'notes' || ln.fx === 'jam' || ln.pose === 'sing') && Math.floor(t / 400) !== Math.floor((t - 50) / 400)) { try { W.Particles.add({ kind: 'note', x: (A.x + v.x) / 2 + rnd(-10, 10), y: GY() - 26, vy: -14, vx: rnd(-6, 6), life: 1300, col: pick(['#ffd84a', '#7ee8c8', '#ff9ad0', '#9bb8ff']) }); } catch (e) { } }
+          if (ln.fx === 'race' && Math.floor(t / 160) !== Math.floor((t - 50) / 160)) { try { W.Particles.add({ kind: 'puff', x: A.x + rnd(-4, 4), y: GY() - 1, vy: -4, vx: rnd(-8, 8), life: 500 }); W.Particles.add({ kind: 'puff', x: v.x + rnd(-4, 4), y: GY() - 1, vy: -4, vx: rnd(-8, 8), life: 500 }); } catch (e) { } }
+        }
       }
     }
     if (v.state === 'leave') {
       v.x += v.dir * (v.speed || 22) * dt; v.walk = true;
-      if (v.x < -20 || v.x > 148) V.cur = null;
+      if (v.x < -20 || v.x > 148) { V.cur = null; hideV(); }
     }
-    if (v.walk) { const f = alt(now, 170); v.pose = { legs: f ? 1 : 2, bob: f ? -1 : 0, armF: f ? 0 : 6, armB: f ? 6 : 0, eyes: 'open', mouth: 'smile' }; }
+    if (v.walk) walkPose(v, now);
+  }
+  function walkPose(v, now) { const f = alt(now, 170); v.pose = { legs: f ? 1 : 2, bob: f ? -1 : 0, armF: f ? 0 : 6, armB: f ? 6 : 0, eyes: 'open', mouth: 'smile', weapon: v.state === 'battle' && v.warrior }; }
+  function onLine(v, ln, now, G) {
+    const ms = lineMs(ln);
+    v.prop = ln.prop || null; v.propT = now;
+    if (ln.who === 'v') showV(v, ln.txt, ms + 200); else sayW(ln.txt, ms + 400);
+    const mid = (A.x + v.x) / 2;
+    try {
+      switch (ln.fx) {
+        case 'high': W.Particles.burst('star', mid, GY() - 22, 6, { speed: 24, life: 500 }); W.audio.play('hit'); break;
+        case 'shake': W.Particles.burst('sparkle', mid, GY() - 12, 5, { speed: 16, life: 500 }); break;
+        case 'hug': for (let i = 0; i < 3; i++) W.Particles.add({ kind: 'heart', x: mid + rnd(-4, 4), y: GY() - 26, vy: -12, life: 1100 }); W.audio.play('pet'); break;
+        case 'laugh': W.Particles.add({ kind: 'heart', x: A.x, y: GY() - 26, vy: -12, life: 1000 }); break;
+        case 'spar': W.audio.play('hit'); setTimeout(() => W.audio.play('hit'), 300); W.Particles.burst('sparkle', mid, GY() - 16, 8, { speed: 26, life: 400 }); break;
+        case 'photo': case 'sparkle': W.Particles.burst('sparkle', ln.fx === 'photo' ? mid : A.x, GY() - 18, 8, { speed: 22, life: 600 }); W.audio.play('select'); break;
+        case 'magic': W.Particles.burst('star', A.x, GY() - 30, 7, { speed: 20, life: 700 }); W.Particles.burst('sparkle', v.x, GY() - 22, 6, { speed: 18, life: 600 }); W.audio.play('select'); break;
+        case 'heal': W.Particles.burst('sparkle', A.x, GY() - 16, 10, { speed: 18, life: 800 }); W.audio.play('heal'); break;
+        case 'gift': W.Particles.burst('star', A.x, GY() - 24, 4, { speed: 16, life: 600 }); W.audio.play('coin'); break;
+        case 'eat': W.audio.play('eat'); break;
+        case 'jam': if (W.Bard && G.settings.sfx !== false && !v.jammed) { v.jammed = true; W.Bard.preview(G.instrument, { tier: Math.min(3, Math.floor((G.age || 0) / 10) + 1), maxBeats: 12 }); } break;
+      }
+      if (ln.pose === 'cheer' || ln.pose === 'laugh') W.Particles.add({ kind: 'heart', x: ln.who === 'w' ? A.x : v.x, y: GY() - 26, vy: -12, life: 1000 });
+    } catch (e) { }
   }
 
-  /* ---------- drawing ---------- */
+  /* =================== DRAWING =================== */
   let drawing = false;
   const rend0 = A.render;
   A.render = function () { drawing = true; try { return rend0.apply(this, arguments); } finally { drawing = false; } };
   const front0 = W.drawSceneFront;
   W.drawSceneFront = function (ctx, env, t) {
     const v = V.cur;
-    if (drawing && v) { try { drawVisitor(ctx, v, t); } catch (e) { console.error(e); } }
+    if (drawing && v) { const m = ctx.getTransform(); try { drawVisitor(ctx, v, t); } catch (e) { console.error(e); } finally { ctx.setTransform(m); ctx.globalAlpha = 1; } }
     return front0.apply(this, arguments);
   };
   function drawVisitor(ctx, v, t) {
-    const pose = Object.assign({ eyes: 'open', mouth: 'smile' }, v.pose || {}); if (!v.warrior && pose.weapon == null && !pose.instrument) pose.weapon = false;
+    const pose = Object.assign({ eyes: 'open', mouth: 'smile' }, v.pose || {});
+    if (!v.warrior && pose.weapon == null && !pose.instrument) pose.weapon = false;
+    if (v.warrior && v.state === 'battle') pose.weapon = true;
     const m = ctx.getTransform();
     const anc = W.drawWarrior(ctx, v.dna, { x: v.x, y: GY() + (pose._dy || 0), dir: v.dir, age: v.age, t, pose, traits: v.traits, build: v.build, pers: {} });
     ctx.setTransform(m); ctx.globalAlpha = 1;
-    if (!anc) return;
-    /* role badge over their head while they hang out */
-    if (v.state === 'talk' && !v.bubble) { ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(v.e, anc.headX * 2, anc.top * 2 - 2); }
-    const b = v.bubble; if (!b || performance.now() > b.until) { v.bubble = null; return; }
-    bubble(ctx, b.txt, anc.headX * 2, anc.top * 2 - 4, `${v.e} ${v.name}`);
-  }
-  function wrap(ctx, txt, maxW) { const words = txt.split(' '), lines = []; let cur = ''; words.forEach(w => { const tst = cur ? cur + ' ' + w : w; if (ctx.measureText(tst).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tst; }); if (cur) lines.push(cur); return lines.slice(0, 3); }
-  function bubble(ctx, txt, x, y, who) {
-    ctx.save(); ctx.font = 'bold 9px sans-serif';
-    const lines = wrap(ctx, txt, 104), lh = 10, w = Math.min(118, Math.max(46, ...lines.map(l => ctx.measureText(l).width)) + 12), h = lines.length * lh + 15;
-    let bx = Math.round(Math.max(3, Math.min(253 - w, x - w / 2))), by = Math.round(Math.max(3, y - h - 6));
-    ctx.fillStyle = 'rgba(20,12,40,.9)'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
-    ctx.fillStyle = '#fffaf0'; ctx.fillRect(bx, by, w, h); ctx.fillStyle = '#e8dcc8'; ctx.fillRect(bx, by + h - 2, w, 2);
-    const tx = Math.max(bx + 6, Math.min(bx + w - 8, x)); ctx.fillStyle = '#fffaf0'; ctx.fillRect(tx - 3, by + h, 6, 2); ctx.fillRect(tx - 1, by + h + 2, 3, 2);
-    ctx.fillStyle = '#7a4ab8'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(who, bx + 5, by + 9);
-    ctx.fillStyle = '#2a1a38'; ctx.font = 'bold 9px sans-serif'; lines.forEach((l, i) => ctx.fillText(l, bx + 5, by + 19 + i * lh));
+    if (anc) v.anc = { headX: anc.headX, top: anc.top };
+    /* props: juggling balls, a ball for catch, things thrown at monsters */
+    ctx.save(); ctx.scale(2, 2);
+    const dot = (x, y, c, r) => { ctx.fillStyle = '#1a1222'; ctx.fillRect(Math.round(x - r - .5), Math.round(y - r - .5), r * 2 + 1, r * 2 + 1); ctx.fillStyle = c; ctx.fillRect(Math.round(x - r), Math.round(y - r), r * 2, r * 2); };
+    if (v.prop === 'juggle' && anc) { for (let i = 0; i < 3; i++) { const a = t / 260 + i * 2.09, x = v.x + Math.cos(a) * 5, y = anc.top - 6 - Math.abs(Math.sin(a)) * 9; dot(x, y, ['#ff5a7a', '#ffd84a', '#4aa8ff'][i], 1); } }
+    if (v.prop === 'ball' && anc && A.anc) { const ph = ((t - (v.propT || 0)) % 1200) / 1200, there = Math.floor((t - (v.propT || 0)) / 1200) % 2, x0 = there ? A.x : v.x, x1 = there ? v.x : A.x, k = ph, x = x0 + (x1 - x0) * k, y = GY() - 16 - Math.sin(k * Math.PI) * 18; dot(x, y, '#ff6a3a', 1.5); }
+    if (v.proj) { const k = (performance.now() - v.proj.t0) / v.proj.dur; if (k >= 1) v.proj = null; else { const P = v.proj, x = P.x0 + (P.x1 - P.x0) * k, y = P.y0 + (P.y1 - P.y0) * k - Math.sin(k * Math.PI) * 10; dot(x, y, { baguette: '#d8a060', turnip: '#e8e0f0', fish: '#7ab8e0', hammer: '#9aa4b4', pebble: '#9a948a' }[P.item] || '#c8a070', 1.2); } }
     ctx.restore();
   }
 
-  /* ---------- Settings > Visitors ---------- */
+  /* =================== SETTINGS > VISITORS =================== */
+  let savedScroll = null;
+  const scrollers = el => { const out = []; for (let n = el; n && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) || n.scrollTop > 0) out.push(n); } out.push(document.scrollingElement || document.documentElement); return out; };
+  /* Go to Home without the Settings page jumping first, and come back to the same spot later */
+  function goHomeSteady(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur(); }
+    const view = $('v-settings'), pos = view ? scrollers(view).map(el => [el, el.scrollTop]) : [];
+    savedScroll = { pos, at: Date.now() };
+    const until = performance.now() + 2000;
+    const hold = () => { if (!view || !view.classList.contains('active') || performance.now() > until) return; pos.forEach(([el, t]) => { if (Math.abs(el.scrollTop - t) > 1) el.scrollTop = t; }); requestAnimationFrame(hold); };
+    requestAnimationFrame(hold);
+    const home = document.querySelector('#tabs [data-tab="home"]'); if (home) home.click();
+  }
+  function restoreScroll() {
+    if (!savedScroll || Date.now() - savedScroll.at > 180000) return; const s = savedScroll; savedScroll = null;
+    const go = () => s.pos.forEach(([el, t]) => { el.scrollTop = t; }); go(); requestAnimationFrame(go); setTimeout(go, 120);
+  }
   function inject() {
-    if (document.getElementById('vz-freq')) return;
-    const anchor = (document.getElementById('e-freq') || document.getElementById('t-type')); if (!anchor) return;
+    const host = $('v-settings'); if (!host) return;
+    /* the monster "Summon one now" button: same no-jump treatment */
+    const en = $('e-now'); if (en && !en.dataset.steady) { en.dataset.steady = '1'; en.onclick = ev => { if (W.audio) { W.audio.init(); W.audio.play('tap'); } if (W.Enemies) W.Enemies.summonSoon(); goHomeSteady(ev); setTimeout(() => { try { W.UI.toast('Something is coming… 👀', 2500); } catch (er) { } }, 650); }; }
+    if ($('vz-freq')) return;
+    const anchor = $('e-freq') || $('t-type'); if (!anchor) return;
     const card = anchor.closest('.card'); if (!card) return;
-    const G = W.G, s = G.settings, cur = s.visitFreq || 'sometimes', T = G.totals || {};
+    const G = W.G, s = G.settings, cur = s.visitFreq || 'sometimes', curL = s.visitLen || 'normal', T = G.totals || {}, esc = W.esc || (x => x);
     const wrapEl = document.createElement('div');
     wrapEl.innerHTML = `<h2 class="sec">Visitors</h2><div class="card" id="vz-card">
       <div class="lbl" style="margin-top:0">How often villagers and warriors stop by</div>
       <select id="vz-freq">${W.VISIT_FREQ.map(f => `<option value="${f.id}" ${cur === f.id ? 'selected' : ''}>${f.name}${f.hint ? ` (${f.hint})` : ''}</option>`).join('')}</select>
-      <div class="muted" style="margin-top:6px">Bakers, farmers, bards, kids and warriors of every race wander by and hang out with ${W.esc ? W.esc(G.name) : G.name} for a few seconds. They chat, tell jokes, shake hands, high-five, dance, play music together, trade gifts, spar or bow, then go on their way. Everyone looks different. <b>${T.visitors || 0}</b> visitors so far.</div>
+      <div class="lbl">How long they stay</div>
+      <select id="vz-len">${W.VISIT_LEN.map(f => `<option value="${f.id}" ${curL === f.id ? 'selected' : ''}>${f.name} (${f.hint})</option>`).join('')}</select>
+      <div class="muted" style="margin-top:6px">Bakers, farmers, bards, healers, kids and warriors of every race wander by and hang out with ${esc(G.name)}. They chat, tell jokes and riddles, share stories and snacks, play catch, rock-paper-scissors and music, dance, race, arm wrestle, swap gifts, spar and more. Longer visits mean more activities. If a monster shows up while they're here, they stay and help fight it. Everyone looks different. <b>${T.visitors || 0}</b> visitors so far.</div>
       <button class="btn block" id="vz-now" style="margin-top:10px">👋 Invite someone now</button></div>`;
     card.after(...wrapEl.childNodes);
-    document.getElementById('vz-freq').onchange = e => { s.visitFreq = e.target.value; W.Game.save(); V.reschedule(); if (W.audio) W.audio.play('select'); const f = W.VISIT_FREQ.find(x => x.id === s.visitFreq); try { W.UI.toast(s.visitFreq === 'off' ? 'No more visitors. Peace and quiet!' : `Visitors will come ${f.name.toLowerCase()}.`, 2500); } catch (er) { } };
-    document.getElementById('vz-now').onclick = () => {
-      if (W.audio) { W.audio.init(); W.audio.play('tap'); } V.inviteSoon();
-      const home = document.querySelector('#tabs [data-tab="home"], #tabs [data-t="home"], #tabs [data-v="home"], #tabs .tab[data-id="home"]');
-      if (home) home.click();
-      try { W.UI.toast(home ? 'Someone\'s coming to say hi! 👋' : 'Head to Home: someone\'s on the way! 👋', 2600); } catch (er) { }
-    };
+    $('vz-freq').onchange = e => { s.visitFreq = e.target.value; W.Game.save(); V.reschedule(); if (W.audio) W.audio.play('select'); const f = W.VISIT_FREQ.find(x => x.id === s.visitFreq); try { W.UI.toast(s.visitFreq === 'off' ? 'No more visitors. Peace and quiet!' : `Visitors will come ${f.name.toLowerCase()}.`, 2500); } catch (er) { } };
+    $('vz-len').onchange = e => { s.visitLen = e.target.value; W.Game.save(); if (W.audio) W.audio.play('select'); const f = W.VISIT_LEN.find(x => x.id === s.visitLen); try { W.UI.toast(`Visits will be ${f.name.toLowerCase()} (${f.hint}).`, 2500); } catch (er) { } };
+    $('vz-now').onclick = ev => { if (W.audio) { W.audio.init(); W.audio.play('tap'); } V.inviteSoon(); goHomeSteady(ev); setTimeout(() => { try { W.UI.toast('Someone\'s coming to say hi! 👋', 2600); } catch (er) { } }, 650); };
   }
-  const host = document.getElementById('v-settings');
-  if (host && window.MutationObserver) new MutationObserver(inject).observe(host, { childList: true, subtree: true });
+  const host = $('v-settings');
+  if (host && window.MutationObserver) {
+    new MutationObserver(() => { inject(); if (host.classList.contains('active')) restoreScroll(); }).observe(host, { childList: true, subtree: true });
+    new MutationObserver(() => { if (host.classList.contains('active')) restoreScroll(); }).observe(host, { attributes: true, attributeFilter: ['class'] });
+  }
 
-  /* ---------- badges ---------- */
+  /* =================== BADGES =================== */
   if (W.BADGES) {
     const has = id => W.BADGES.some(b => b.id === id), T = G => G.totals || {}, n = (G, k) => T(G)[k] || 0;
     const add = b => { if (!has(b.id)) W.BADGES.push(Object.assign({ secret: false }, b)); };
-    add({ cat: 'heart', tier: 1, id: 'newfriend', e: '👋', n: 'New Friend', d: 'Meet your first visitor.', t: G => n(G, 'visitors') >= 1 });
-    add({ cat: 'heart', tier: 2, id: 'socialite', e: '🫂', n: 'Social Butterfly', d: 'Meet 25 visitors.', t: G => n(G, 'visitors') >= 25, p: G => [Math.min(n(G, 'visitors'), 25), 25] });
-    add({ cat: 'heart', tier: 3, id: 'mayor', e: '🎖️', n: 'Town Favorite', d: 'Meet 100 visitors.', t: G => n(G, 'visitors') >= 100, p: G => [Math.min(n(G, 'visitors'), 100), 100] });
+    const cnt = (tier, id, e, nm, d, key, k) => add({ cat: 'heart', tier, id, e, n: nm, d, t: G => n(G, key) >= k, p: G => [Math.min(n(G, key), k), k] });
+    cnt(1, 'newfriend', '👋', 'New Friend', 'Meet your first visitor.', 'visitors', 1);
+    cnt(2, 'socialite', '🫂', 'Social Butterfly', 'Meet 25 visitors.', 'visitors', 25);
+    cnt(3, 'mayor', '🎖️', 'Town Favorite', 'Meet 100 visitors.', 'visitors', 100);
     add({ cat: 'heart', tier: 2, id: 'allraces', e: '🌍', n: 'Friends Everywhere', d: 'Meet a visitor of every race.', t: G => (T(G).visitRaces || []).length >= W.RACE_ORDER.length, p: G => [(T(G).visitRaces || []).length, W.RACE_ORDER.length] });
-    add({ cat: 'heart', tier: 1, id: 'bandmates', e: '🎶', n: 'Bandmates', d: 'Play music with 5 visitors.', t: G => n(G, 'v_jam') >= 5, p: G => [Math.min(n(G, 'v_jam'), 5), 5] });
-    add({ cat: 'heart', tier: 1, id: 'handshaker', e: '🤝', n: 'Firm Handshake', d: 'Shake hands with 10 visitors.', t: G => n(G, 'v_shake') >= 10, p: G => [Math.min(n(G, 'v_shake'), 10), 10] });
-    add({ cat: 'heart', tier: 1, id: 'comedian', e: '😂', n: 'Tough Crowd', d: 'Hear 10 jokes from visitors.', t: G => n(G, 'v_joke') >= 10, p: G => [Math.min(n(G, 'v_joke'), 10), 10] });
-    add({ cat: 'heart', tier: 1, id: 'sparmate', e: '⚔️', n: 'Sparring Partner', d: 'Have 5 friendly spars with visiting warriors.', t: G => n(G, 'v_spar') >= 5, p: G => [Math.min(n(G, 'v_spar'), 5), 5] });
-    add({ cat: 'heart', tier: 1, id: 'giftee', e: '🎁', n: 'Thoughtful Neighbors', d: 'Receive 5 gifts from visitors.', t: G => n(G, 'v_gift') >= 5, p: G => [Math.min(n(G, 'v_gift'), 5), 5] });
+    cnt(1, 'bandmates', '🎶', 'Bandmates', 'Play music with 5 visitors.', 'v_jam', 5);
+    cnt(1, 'handshaker', '🤝', 'Firm Handshake', 'Shake hands with 10 visitors.', 'v_shake', 10);
+    cnt(1, 'comedian', '😂', 'Tough Crowd', 'Hear 10 jokes from visitors.', 'v_joke', 10);
+    cnt(1, 'sparmate', '⚔️', 'Sparring Partner', 'Have 5 friendly spars with visiting warriors.', 'v_spar', 5);
+    cnt(1, 'giftee', '🎁', 'Thoughtful Neighbors', 'Receive 5 gifts from visitors.', 'v_gift', 5);
+    cnt(1, 'riddler', '🧩', 'Riddle Me This', 'Trade 5 riddles with visitors.', 'v_riddle', 5);
+    cnt(1, 'rpschamp', '✌️', 'Rock, Paper, Pals', 'Play rock-paper-scissors 5 times.', 'v_rps', 5);
+    cnt(1, 'snackbuddy', '🧁', 'Snack Buddies', 'Share 5 snacks with visitors.', 'v_snack', 5);
+    cnt(2, 'hugger', '🤗', 'Big Hugger', 'Hug 10 visitors.', 'v_hug', 10);
+    cnt(2, 'teamup', '🛡️', 'Team-Up', 'Fight 3 monsters alongside a visitor.', 'visitFights', 3);
+    cnt(3, 'unlikelyhero', '🥖', 'Unlikely Hero', 'Let a visitor land the final blow on 5 monsters.', 'visitKills', 5);
   }
 })();
