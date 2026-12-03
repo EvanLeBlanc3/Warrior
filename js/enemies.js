@@ -172,14 +172,14 @@
         if (k.fly) e.y = 72 + bob; e.dir = e.x < A.x ? 1 : -1;
         if (A.act !== 'swing' || now - A.t0 > A.dur - 50) setAct('swing', 900, now);
         if (now > e.nextHit) {
-          e.nextHit = now + 700;
-          const p = clamp(.5 + G.stats.strength / 220 + (G.age >= 10 ? .1 : 0) + (e.helped ? .1 : 0), .3, .92);
+          e.nextHit = now + 850;   /* v5.3: Warrior swings a bit slower */
+          const p = clamp(.36 + G.stats.strength / 260 + (G.age >= 10 ? .08 : 0) + (e.helped ? .1 : 0), .22, .8);   /* v5.3: harder to land hits */
           if (Math.random() < p) { e.hp--; e.hitT = now; W.audio.play('hit'); W.Particles.burst('star', e.x, e.y - k.h / 2, 3, { speed: 22, life: 450 }); if (e.hp <= 0) { defeat(e, now, false); break; } }
           else W.Particles.add({ kind: 'sparkle', x: (A.x + e.x) / 2, y: e.y - k.h / 2, vy: -6, life: 400 });
         }
-        if (now > e.nextBite) { e.nextBite = now + 1700 + rnd(0, 700); e.biteT = now; G.stats.health = W.clamp(G.stats.health - 1); W.audio.play('poke'); if (e.id === 'dragonling') for (let i = 0; i < 6; i++) W.Particles.add({ kind: 'sparkle', x: e.x + e.dir * 6, y: e.y - 8, vx: e.dir * rnd(14, 30), vy: rnd(-6, 6), life: 500, col: pick(['#ff8a2a', '#ffd84a', '#ff4a2a']) }); }
+        if (now > e.nextBite) { e.nextBite = now + 1250 + rnd(0, 550);   /* v5.3: monsters attack more often */ e.biteT = now; G.stats.health = W.clamp(G.stats.health - 1); W.audio.play('poke'); if (e.id === 'dragonling') for (let i = 0; i < 6; i++) W.Particles.add({ kind: 'sparkle', x: e.x + e.dir * 6, y: e.y - 8, vx: e.dir * rnd(14, 30), vy: rnd(-6, 6), life: 500, col: pick(['#ff8a2a', '#ffd84a', '#ff4a2a']) }); }
         e.lunge = e.biteT && now - e.biteT < 220 ? 3 : 0;
-        if (now - e.st > 9000) { say(pick(SAY.fled)); leave(e, now); setAct('flex', 1600, now); }
+        if (now - e.st > 14000) { say(pick(SAY.fled)); leave(e, now); setAct('flex', 1600, now); }
         break;
       }
       case 'leave': {

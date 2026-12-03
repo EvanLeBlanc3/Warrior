@@ -1,4 +1,4 @@
-/* Warrior — hit indicator (v5.2)
+/* Warrior — hit indicator (v5.2) + no ground shadows, tougher monsters (v5.3)
    • Removes the white square "shockwave" that flashed at the Warrior's feet when they roared at a monster
      (it was the battle-roar ring particle, drawn as a rectangle).
    • New "you got hit" indicator: a short red glow on the ground under the Warrior's feet, every time a monster lands a hit. Bigger hits glow stronger.
@@ -58,4 +58,24 @@
     }
     return r;
   };
+
+  /* ---------- v5.3: no dark oval "shadow" under the Warrior, visitors or monsters ---------- */
+  const dw1 = W.drawWarrior;
+  W.drawWarrior = function (ctx, dna, o) { if (o && !o.noShadow) o = Object.assign({}, o, { noShadow: true }); return dw1.call(this, ctx, dna, o); };
+  const isShadow = c => /^rgba\(\s*10\s*,\s*8\s*,\s*30\s*,/.test(String(c));
+  const front1 = W.drawSceneFront;
+  W.drawSceneFront = function (ctx) {
+    /* monster shadows are drawn here; skip those exact fills */
+    const fr0 = ctx.fillRect;
+    ctx.fillRect = function () { if (isShadow(this.fillStyle)) return; return fr0.apply(this, arguments); };
+    try { return front1.apply(this, arguments); } finally { ctx.fillRect = fr0; }
+  };
+
+  /* ---------- v5.3: tougher monsters ---------- */
+  function toughen() {
+    const K = W.ENEMY_KINDS; if (!K || K._tough) return; K._tough = true;
+    Object.keys(K).forEach(id => { const k = K[id]; if (k && typeof k.hp === 'number') k.hp = Math.max(2, Math.ceil(k.hp * 1.6)); });   /* ~60% more health, pests take at least 2 hits */
+    if (W.MONSTER_POWER) Object.keys(W.MONSTER_POWER).forEach(id => { W.MONSTER_POWER[id] = Math.round(W.MONSTER_POWER[id] * 1.3 * 10) / 10; });   /* hit 30% harder */
+  }
+  toughen(); setTimeout(toughen, 0);
 })();
