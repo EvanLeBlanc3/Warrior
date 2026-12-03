@@ -2,7 +2,7 @@
 
 A Tamagotchi-style pocket pet for iPhone with a retro video-game look. A tiny warrior hatches the first time you open the app, and from then on it's up to you to raise them. Everything is hand-drawn pixel art and synthesized 8-bit sound made in code: no image or audio files, and it works offline.
 
-Current version: **v4.3**
+Current version: **v4.4**
 
 ---
 
@@ -31,6 +31,7 @@ Current version: **v4.3**
 - **Grown-up monsters:** Rattly Skeleton, Hungry Mimic, Baby Dragon, Floating Eyeball, Yeti Cub, Fire Bird, Ice Wolf, Electric Snake.
 - Some only appear in the right place or weather: crabs at the beach or cove, Yeti Cubs in the cold, wisps at night, dusk or fog, Fire Birds never in rain or snow, Ice Wolves never in heat waves.
 - Brave Warriors fight; timid ones hide and the monster makes mischief. **Tap a monster to bonk it.** Wins pay coins and XP, and there are monster badges to earn.
+- **Monsters hurt.** Every monster has a power level, from 1 (rats, bats, slimes) to 9 (Baby Dragon). Each hit takes Health equal to the monster's power, reduced by your Warrior's defense (Strength, Courage, level, age, life path and shield, up to 75%), and always at least 1. Sick, injured or exhausted Warriors take extra damage. Hiding still costs one smaller parting hit. Heavy hits can injure, and Health at 0 means knocked out (Heal revives them).
 
 ### Music (12 instruments)
 Harp, Ocarina, Guitar, Horn, Flute, Fiddle, Drum, Bells, Lute, Pan Pipes, Accordion and Xylophone. Your Warrior makes up songs as they wander, and the songs improve with age. Below 20 energy they play short, sleepy songs and yawn halfway through; at 12 or below they're too tired to play. You can change how often they play and switch instruments for free.
@@ -88,6 +89,7 @@ The app runs full-screen and stays in portrait mode. After the first load it wor
 | `js/coins2.js` | Pixel coins in place of the coin emoji |
 | `js/theme.js` | Color themes, including themed transitions |
 | `js/help.js` | How to Play and help text |
+| `js/damage.js` | Monster damage based on monster power and Warrior defense |
 
 ### Script order in `index.html`
 The add-on files must load after the core files, in this order. Put them right before `</body>`:
@@ -104,11 +106,13 @@ The add-on files must load after the core files, in this order. Put them right b
 <script src="js/enemyages.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/help.js"></script>
+<script src="js/damage.js"></script>
 ```
 
 ---
 
 ## Changelog (recent)
+- **v4.4:** Monsters deal damage based on their power and your Warrior's defense; floating damage numbers.
 - **v4.3:** Color themes with matching transitions; accurate How to Play, monster settings text and README.
 - **v4.2:** "Which monsters" setting (age-appropriate or all); little vs. grown-up monsters.
 - **v4.1:** Truly random monster timing and fair shuffle; Fire Bird, Ice Wolf, Electric Snake; 5 scenes; 4 instruments; pixel coins everywhere.
