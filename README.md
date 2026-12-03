@@ -2,7 +2,7 @@
 
 A Tamagotchi-style pocket pet for iPhone with a retro video-game look. A tiny warrior hatches the first time you open the app, and from then on it's up to you to raise them. Everything is hand-drawn pixel art and synthesized 8-bit sound made in code: no image or audio files, and it works offline.
 
-Current version: **v4.4**
+Current version: **v4.5**
 
 ---
 
@@ -112,6 +112,7 @@ The add-on files must load after the core files, in this order. Put them right b
 ---
 
 ## Changelog (recent)
+- **v4.5:** Fixed the screen turning white after a monster hit; safety checks so the screen can never get stuck.
 - **v4.4:** Monsters deal damage based on their power and your Warrior's defense; floating damage numbers.
 - **v4.3:** Color themes with matching transitions; accurate How to Play, monster settings text and README.
 - **v4.2:** "Which monsters" setting (age-appropriate or all); little vs. grown-up monsters.

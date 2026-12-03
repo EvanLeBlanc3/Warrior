@@ -1,6 +1,6 @@
 /* Warrior service worker (v4.1): works offline, and always picks up new versions.
    Online: gets the newest file from GitHub and saves a copy. Offline: uses the saved copy. */
-const CACHE = 'warrior-v4-4';
+const CACHE = 'warrior-v4-5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/util.js', 'js/data.js', 'js/audio.js', 'js/sprite.js', 'js/scene.js', 'js/scene2.js', 'js/scene3.js', 'js/scene4.js', 'js/scene5.js',
   'js/game.js', 'js/anim.js', 'js/bard.js', 'js/enemies.js', 'js/enemies2.js', 'js/enemies3.js', 'js/minigames.js', 'js/ui.js', 'js/layout.js',
