@@ -1,4 +1,6 @@
 /* Warrior — hit indicator (v5.2) + no ground shadows, tougher monsters (v5.3)
+   v5.4 fix: the "already toughened" marker used to be stored in the monster list itself, which let an
+   invisible, nameless "monster" spawn now and then. The marker now lives outside the list.
    • Removes the white square "shockwave" that flashed at the Warrior's feet when they roared at a monster
      (it was the battle-roar ring particle, drawn as a rectangle).
    • New "you got hit" indicator: a short red glow on the ground under the Warrior's feet, every time a monster lands a hit. Bigger hits glow stronger.
@@ -73,7 +75,7 @@
 
   /* ---------- v5.3: tougher monsters ---------- */
   function toughen() {
-    const K = W.ENEMY_KINDS; if (!K || K._tough) return; K._tough = true;
+    const K = W.ENEMY_KINDS; if (!K || W._monstersToughened) return; W._monstersToughened = true;
     Object.keys(K).forEach(id => { const k = K[id]; if (k && typeof k.hp === 'number') k.hp = Math.max(2, Math.ceil(k.hp * 1.6)); });   /* ~60% more health, pests take at least 2 hits */
     if (W.MONSTER_POWER) Object.keys(W.MONSTER_POWER).forEach(id => { W.MONSTER_POWER[id] = Math.round(W.MONSTER_POWER[id] * 1.3 * 10) / 10; });   /* hit 30% harder */
   }
