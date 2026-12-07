@@ -1,6 +1,6 @@
-/* Warrior service worker (v6.0): works offline, and always picks up new versions.
+/* Warrior service worker (v6.1): works offline, and always picks up new versions.
    Online: gets the newest file from GitHub and saves a copy. Offline: uses the saved copy. */
-const CACHE = 'warrior-v6-0';
+const CACHE = 'warrior-v6-1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/1-core.js', 'js/2-care.js', 'js/3-world.js', 'js/4-looks.js', 'js/5-life.js', 'js/6-polish.js', 'js/7-companion.js', 'js/8-games.js', 'js/9-music.js'];
 self.addEventListener('install', e => {
