@@ -5631,7 +5631,7 @@ try {
   /* ---------- rename (costs coins) ---------- */
   UI.openRename = function () {
     const G = W.G, cost = W.Game.renameCost(), afford = G.coins >= cost;
-    const sh = UI.sheet(`<h3>✏️ Rename ${esc(G.name)}</h3><div class="sub">A new name costs <b style="color:var(--gold)">${cost} coins</b>. You have ${G.coins}.${(G.renames || 0) < 4 ? ' Each rename costs 5 more than the last.' : ''}</div>
+    const sh = UI.sheet(`<h3>✏️ Rename ${esc(G.name)}</h3><div class="sub">A new name costs <b style="color:var(--gold)">${cost} coins</b>. You have ${G.coins}.${(G.renames || 0) < 4 ? ' Each rename costs 3 more than the last.' : ''}</div>
       <div class="row"><input type="text" id="rn-in" maxlength="12" placeholder="New name" autocomplete="off" autocapitalize="words"><button class="btn" id="rn-dice" style="padding:10px 12px" aria-label="random name">🎲</button></div>
       ${afford ? '' : `<div class="muted" style="margin-top:8px;color:var(--red)">You need ${cost - G.coins} more coin${cost - G.coins === 1 ? '' : 's'}. Play games, train, or report good news to earn them.</div>`}
       <div class="btns two" style="margin-top:12px"><button class="btn ghost" id="rn-no">Cancel</button><button class="btn gold" id="rn-go" ${afford ? '' : 'disabled style="opacity:.5"'}>Rename · ${cost} 🪙</button></div>`);

@@ -1321,15 +1321,21 @@ try {
 
 /* ===================================== FILE: prices.js ===================================== */
 try {
-/* Warrior — v5.5 prices. Food and drinks cost about 60% more than in v5.4 (always at least 1 coin more).
-   Works on top of whatever prices the earlier files set. Loads after weapons2.js (anywhere near the end). */
+/* Warrior — v6.1 prices. Everything is about 35-40% cheaper than v5.5.
+   Food and drinks use one clear price list (set here, last, so nothing stacks on top of it),
+   and renaming costs 12 coins (+3 per rename, up to 24) instead of 20 (+5, up to 40). */
 (function () {
   'use strict';
-  if (!window.W || W._prices55) return; W._prices55 = true;
+  if (!window.W || W._prices61) return; W._prices61 = true;
+  const PRICE = {
+    bread: 2, apple: 2, cheese: 3, mushroom: 3, drumstick: 5, fish: 5, stew: 7, cake: 8,
+    water: 1, milk: 2, juice: 3, cocoa: 4, tea: 4, mana: 8
+  };
   [W.FOODS, W.DRINKS].forEach(list => (list || []).forEach(f => {
-    const old = +f.cost || 0; if (old <= 0) return;           /* anything free stays free */
-    f.cost = Math.max(old + 1, Math.round(old * 1.6));
+    if (PRICE[f.id] != null) f.cost = PRICE[f.id];
+    else { const old = +f.cost || 0; if (old > 0) f.cost = Math.max(1, Math.round(old * .62)); }
   }));
+  if (W.Game) W.Game.renameCost = function () { return 12 + Math.min(4, (W.G && W.G.renames) || 0) * 3; };
 })();
 } catch (e) { console.error("Warrior: prices.js failed to start", e); }
 
