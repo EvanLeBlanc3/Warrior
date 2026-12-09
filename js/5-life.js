@@ -449,6 +449,262 @@ try {
   };
   /* extra effects at the end of a visit, by activity */
   const ACT_FX = { snack: { hunger: 8, happiness: 2 }, heal: { health: 10 }, sharpen: { strength: .6 }, jam: { fun: 3 }, sing: { fun: 3, happiness: 2 }, hug: { bond: 3, sadness: -4 }, stargaze: { wisdom: .6, happiness: 2 }, riddle: { wisdom: .8 }, story: { wisdom: .4 }, fortune: { happiness: 2 }, rps: { fun: 2 }, armwrestle: { strength: .4, courage: .2 }, race: { energy: -4, fun: 3 }, teach: { strength: .5, wisdom: .3 }, spar: { strength: .3, courage: .3 }, catch: { fun: 3 }, juggle: { fun: 2 }, dance: { fun: 2 }, danceoff: { fun: 3 }, joke: { happiness: 2 } };
+  /* =================== v6.2: A MUCH BIGGER LIBRARY OF VISITOR TALK =================== */
+  /* Every exchange below is written as a matched set: the Warrior's answer always responds to what was actually said. */
+  (function () {
+    const add = (arr, more) => { more.forEach(m => arr.push(m)); };
+    add(TALK, [
+      ["Is that a new scar? What happened?", "A goose. We don't talk about the goose."], ["How do you keep your {weapon} so clean?", "Polish, patience, and never using it to stir soup."],
+      ["I'm trying to grow a mustache.", "Keep going! It takes time. Like training."], ["Do you know any good fishing spots?", "The river bend. The fish there are lazy."],
+      ["I baked cookies but they came out square.", "Square cookies still count as cookies!"], ["I lost a bet and now I have to sing at the tavern.", "Pick a short song. A VERY short song."],
+      ["Do you think dragons get lonely?", "Probably. That's why they hoard shiny things. Company."], ["I've decided to learn the lute.", "Start slow. And warn your neighbors."],
+      ["My shoes keep untying themselves.", "Double knot! Warrior trick."], ["Is it true heroes never get scared?", "Nope. We just get scared and go anyway."],
+      ["I named my goat after you!", "Is it a brave goat?"], ["What's the best way to win a fight?", "Don't start one. Second best: a good stance."],
+      ["Do you sleep in your armor?", "Once. Never again. So itchy."], ["I found a map, but half of it is missing.", "Then half the treasure is still out there!"],
+      ["Have you ever met a wizard?", "One turned my snack into a pebble. Still mad."], ["Can you teach me to whistle?", "Purse your lips and… *pfff*. I'm still learning too."],
+      ["My little brother wants your autograph.", "Sure! Tell him to practice every day."], ["How far can you throw a rock?", "Past the old oak, on a good day."],
+      ["I'm scared of the dark.", "Lots of people are. Keep a candle close. And a friend."], ["Why do you carry a {weapon}?", "To protect this place. And to look cool."],
+      ["Do you ever get bored out here?", "Sometimes. That's why visits like this are great."], ["What's the scariest thing you've seen?", "A mimic. It looked JUST like my lunchbox."],
+      ["I think my chicken laid a golden egg!", "Really?! Or is it just a very yellow egg?"], ["What do heroes eat for breakfast?", "Whatever's warm. And lots of it."],
+      ["Do you think I could be a warrior too?", "If you show up every day and try, yes."], ["I keep tripping over that same root.", "Me too! I think it moves on purpose."],
+      ["The moon looked orange last night.", "Harvest moon! Good luck, they say."], ["Have you ever lost a fight?", "Sure. You learn more from those than the wins."],
+      ["I tried to cook stew and it turned purple.", "Did it taste purple?"], ["My horse refuses to cross bridges.", "Smart horse. Bridges have trolls."],
+      ["Do you collect anything?", "Cool rocks. And scars, apparently."], ["What's the best season?", "Autumn. Crunchy leaves are free music."],
+      ["I wrote a poem about the river.", "Read it to me sometime!"], ["Somebody keeps stealing my apples.", "I'll keep watch tonight. My bet's on the raccoons."],
+      ["You've got leaves in your hair.", "…How long have they been there?"], ["What's your secret to staying strong?", "Training, sleep, and a lot of bread."],
+      ["Ever been to a royal feast?", "No, but I dream about the pies."], ["I'm learning to read the stars.", "Which one's your favorite?"]
+    ]);
+    add(MORE_TALK, [
+      ["The windmill started turning backwards.", "Is it un-milling the flour?"], ["A turtle has been crossing the road since Monday.", "Respect. Slow and steady."],
+      ["The innkeeper's parrot learned a curse word.", "Oh no. Which one?!"], ["There's a new bakery by the bridge.", "Do they have cinnamon buns? Asking for me."],
+      ["Someone carved a smiley face into the big oak.", "The oak looks happier, honestly."], ["The well water tastes like strawberries today.", "That's… either magic or a problem."],
+      ["The town crier lost his voice.", "So who's crying the news now?"], ["The mayor's hat blew into the pond.", "Did the ducks keep it?"],
+      ["A bard is coming to town next week.", "I hope they know the dragon song!"], ["I found a feather as long as my arm.", "From a giant bird?! Where?!"],
+      ["The bees made blue honey this year.", "Blue honey! Does it taste like the sky?"], ["My sheep escaped and ate the scarecrow's hat.", "That sheep has no fear."],
+      ["The cobbler made boots that squeak in tune.", "I need those for my band."], ["There were sparkles in the river this morning.", "Fish with glitter? Or treasure?"],
+      ["The tavern started a pie-eating contest.", "When? I'm entering."], ["Someone left a lantern burning on the hill all night.", "Maybe a signal. Or a very forgetful person."],
+      ["A fox keeps stealing gloves from clotheslines.", "Must have very cold paws."], ["The clock tower struck thirteen yesterday.", "Thirteen?! That's not a real hour!"],
+      ["The kids built a fort out of hay bales.", "Did they let you in?"], ["My aunt claims she can talk to cats.", "What do the cats say?"],
+      ["A rainbow ended right in the pumpkin patch.", "Did anyone check for gold?"], ["The village choir is looking for new voices.", "I can hum! Does humming count?"],
+      ["The river otters are building a dam.", "Tiny engineers! I love them."], ["The library cat sleeps on the dragon books.", "Smart cat. Guarding the good ones."],
+      ["The mill's flour came out pink.", "Pink pancakes for everyone!"], ["A merchant is selling 'invisible' hats.", "Did you buy one? I can't tell."],
+      ["The smith forged a spoon by accident.", "A very strong spoon, I hope."], ["Snow fell on just one house last night.", "Someone made a wizard angry."],
+      ["Wild strawberries popped up all along the road.", "Snack road! My favorite road."], ["The goats climbed onto the chapel roof.", "How do they DO that?"]
+    ]);
+    add(GOSSIP, [
+      ["The baker and the blacksmith are in a cookie feud.", "Whose cookies are winning?"], ["Someone saw the wizard dancing in the rain.", "Good for him, honestly."],
+      ["The innkeeper is secretly a retired knight.", "I KNEW those arms were too strong for pouring cocoa."], ["The miller's dog can open doors now.", "Lock up the sausages."],
+      ["Two bards had a duel. With lutes.", "Who won? Who's still in tune?"], ["The tax collector got lost in the corn maze.", "Is he still in there?"],
+      ["The healer's potions are glowing green now.", "Glowing is good… right?"], ["A goblin applied for a job at the bakery.", "Did they hire him? I'd try his bread."],
+      ["The mayor is afraid of butterflies.", "Butterflies?! They're so gentle!"], ["Someone painted mustaches on all the statues.", "…It wasn't me. I promise."],
+      ["The farmer's scarecrow moved to a different field overnight.", "Scarecrows don't walk. …Do they?"], ["The new knight keeps saluting the chickens.", "Maybe the chickens outrank him."],
+      ["They found a secret door behind the tavern fireplace.", "What's behind it?!"], ["The town's prize pumpkin was stolen!", "Who steals a pumpkin? A very strong thief."]
+    ]);
+    add(JOKES, [
+      "Why did the knight run around his bed? To catch up on sleep!", "What do you call a sleeping dragon? A snore-ing fire hazard!",
+      "Why don't goblins play cards? Too many cheetahs!", "What's a ghost's favorite dessert? I scream!", "Why was the sword so tired? It had a long blade day!",
+      "What do you call a wizard who lost his magic? Ian!", "Why did the troll cross the bridge? Because it was HIS bridge!",
+      "What did the shield say to the arrow? Not today!", "Why did the skeleton go to the party alone? He had no body to go with!",
+      "How do you make a slime laugh? Tell it a gooey joke!", "What's a knight's favorite fish? A swordfish!",
+      "Why don't mimics ever win at hide-and-seek? They always open their mouths!", "What do you call a dragon with no fire? A lizard with ambition!",
+      "Why did the bard get locked out? He lost his keys… and his B-flat.", "What do elves learn in school? The elf-abet!",
+      "Why are dragons bad dancers? They have two left wings!", "What kind of room has no walls? A mushroom!",
+      "Why did the archer get promoted? He always hit the mark!", "What's an ogre's favorite game? Swallow the leader!",
+      "Why did the potion get a job? It wanted to make a solution!", "What do you call a bat in a belfry? A dingbat!",
+      "Why don't eggs tell jokes? They'd crack each other up!", "What's brown and sticky? A stick!",
+      "Why did the scarecrow become a bard? He had straw-ng vocals!", "What do you call a cow with no legs? Ground beef!"
+    ]);
+    add(LAUGH, ["*wheeze* Okay, okay, that one got me.", "I'm going to tell that one to everybody.", "HA! …Wait, I don't get it. HA!", "That's so bad it's good!", "*slaps knee* Classic!", "My armor's rattling from laughing!", "Oof. Groan. Do another one!", "Hehe… I'll be giggling about that all day."]);
+    add(RIDDLES, [
+      ["What has many teeth but can't bite?", "a comb", "a mimic"], ["What can travel the world while staying in a corner?", "a stamp", "a spider"],
+      ["What has a head and a tail but no body?", "a coin", "a snake"], ["What can fill a room but takes up no space?", "light", "a dragon"],
+      ["What has legs but doesn't walk?", "a table", "a sleepy goblin"], ["What belongs to you but others use it more?", "your name", "your sword"],
+      ["What breaks but never falls, and what falls but never breaks?", "day and night", "eggs and rocks"], ["What can you keep after giving it to someone?", "your word", "a cold"],
+      ["What has cities but no houses, rivers but no water?", "a map", "a desert"], ["What gets bigger the more you take away?", "a hole", "a pie"],
+      ["What has an eye but cannot see, and spins all day?", "a storm", "a needle"], ["What is always in front of you but can't be seen?", "the future", "your nose"],
+      ["What kind of band never plays music?", "a rubber band", "a goblin band"], ["I'm tall when I'm young and short when I'm old. What am I?", "a candle", "a wizard"],
+      ["What can run but never gets tired?", "water", "a dog"]
+    ]);
+    add(STORIES, [
+      ["A knight once lost his horse in a fog…", "…he found it the next day, having tea with a goat.", "Best friends forever, I hope!"],
+      ["There was a girl who could talk to bees…", "…she saved the whole village from a bear by asking nicely.", "Bees are the best negotiators."],
+      ["Long ago, the moon fell into the lake…", "…the fish wore it like a crown until morning.", "That's beautiful. And very wet."],
+      ["A merchant sold a cloak that made you invisible…", "…to cats. Only to cats.", "Honestly still useful!"],
+      ["My grandmother once beat a giant at chess…", "…he cried so hard it made a river.", "Is that the river by the mill?!"],
+      ["A bard sang so beautifully that a dragon stopped attacking…", "…and asked for an encore.", "Music saves the day again!"],
+      ["There was a goblin who wanted to be a knight…", "…he trained for ten years and became the kindest one of all.", "I'd salute that goblin."],
+      ["A snowman once guarded a village all winter…", "…in spring, a flower grew right where he stood.", "Aw… that's so sweet it hurts."],
+      ["I once followed a firefly into the woods…", "…it led me to a meadow full of thousands of them.", "That sounds like magic."],
+      ["A blacksmith forged a sword that hummed…", "…turns out a tiny fairy was living in the hilt.", "Did she pay rent?"],
+      ["Two rival wizards had a duel of flowers…", "…the whole valley bloomed, and nobody remembers who won.", "Sounds like everyone won."],
+      ["A shy troll lived under a bridge…", "…he didn't want tolls, just someone to wave at him.", "I'd wave at him every day!"]
+    ]);
+    add(SPOOKY, [
+      ["Every night at the same time, a bell rings in the empty chapel.", "Maybe… don't go check who's ringing it."],
+      ["My reflection in the pond blinked before I did.", "Let's stay away from ponds tonight."],
+      ["The scarecrow in the north field was facing a different way this morning.", "Scarecrows don't turn around. Right? RIGHT?"],
+      ["I heard laughing in the woods, but nobody was there.", "Laughing is worse than growling. Somehow."],
+      ["There are tiny footprints on my windowsill. Three toes.", "Three?! What has three toes?!"],
+      ["The fog smelled like smoke, but nothing was burning.", "Let's stay close to the campfire, then."],
+      ["Something tapped on my roof all night, one tap at a time.", "Probably an acorn… a very patient acorn."],
+      ["The candles in the shrine lit themselves.", "Maybe a friendly ghost? …Let's hope friendly."]
+    ]);
+    add(GHOST_STORIES, [
+      ["A lantern-keeper lit the road every night for a hundred years…", "…the road is still lit. Nobody has replaced him.", "So who's lighting it now?!"],
+      ["In the old manor, there's a painting of a lady in blue…", "…each year, she's standing a little closer to the frame.", "NOPE. Never visiting that manor."],
+      ["A fisherman heard singing from under the ice…", "…he cut a hole, and the singing stopped. Then something knocked.", "*hides behind {weapon}*"],
+      ["Once, a whole village went to sleep…", "…and woke up a mile to the left.", "Who moved them?! Why?!"]
+    ]);
+    ['baby', 'kid', 'teen', 'adult', 'elder'].forEach(k => {
+      const more = {
+        baby: ["Drink water before you're thirsty.", "Everything is less scary with a friend nearby.", "Say thank you. It's a kind of magic."],
+        kid: ["Ask questions. Even the silly ones.", "Losing is just learning with extra steps.", "Be kind to the quiet kids. They notice everything."],
+        teen: ["You don't have to be the best. Just better than yesterday.", "Laugh at yourself sometimes. It helps.", "The people who stay are the ones who matter."],
+        adult: ["Sharpen your blade and your mind, every day.", "Don't carry every battle home with you.", "Ask for help before you need it."],
+        elder: ["The best victories are the fights you never had to fight.", "Tell people you love them. Often.", "Rest is a skill, too."]
+      }[k];
+      add(ADVICE[k], more);
+    });
+    const RT = {
+      baker: [["I tried a recipe with sparkle-sugar.", "Does it sparkle in your mouth?!"], ["My sourdough starter has a name. It's Gerald.", "Say hi to Gerald for me!"], ["Want to know the secret to fluffy bread?", "Yes! Tell me everything!"], ["I burned the pies, but the birds loved them.", "Happy birds, at least!"]],
+      farmer: [["The carrots came up purple this year.", "Purple carrots! Fancy!"], ["My rooster crows at midnight now.", "Maybe he's confused by the moon."], ["Rain's coming. My knee says so.", "Your knee is never wrong!"], ["The corn's taller than me already.", "Corn maze season!"]],
+      merchant: [["Prices are up. Everyone wants dragon-proof boots.", "Do they actually work?"], ["I traded a spoon for a goat. Then the goat for a boat.", "What's next, a castle?"], ["Buying low, selling high. Business magic!", "Teach me your ways!"], ["Got a rare spice from the desert caravans.", "Ooh, is it spicy?"]],
+      bard: [["What rhymes with 'warrior'?", "Uh… 'sorrier'? 'Quarrier'? 'Snorrier'?"], ["My lute string snapped mid-song yesterday.", "Did you keep going?"], ["Want to hear my new ballad?", "Only if I'm the hero in it!"], ["The crowd threw roses last night!", "Not tomatoes? Nice!"]],
+      fisher: [["A fish stole my bait and winked at me.", "That fish is mocking you."], ["Fog on the water means good fishing.", "I'll remember that!"], ["I caught an old boot with a fish inside.", "Two catches in one!"], ["The pond has a giant catfish. I call him Whiskers.", "Is Whiskers friendly?"]],
+      blacksmith: [["I forged a horseshoe for a unicorn. Allegedly.", "Allegedly?!"], ["Want me to check your {weapon} for nicks?", "Yes please! It's been busy."], ["Hot iron, steady hand, strong arm.", "That's a good motto!"], ["Anvils are surprisingly good for cracking nuts.", "Snack-smithing!"]],
+      healer: [["Remember: rest heals what bandages can't.", "Yes, healer. I'll nap more. For health."], ["Mint tea for a sore tummy.", "I'll keep that in mind!"], ["Lots of scraped knees this week.", "Someone's been climbing trees!"], ["Your color looks good today!", "I feel good, too!"]],
+      scholar: [["Did you know octopuses have three hearts?", "Three?! That's so much love."], ["I've been translating an old dwarf song.", "Is it about beards?"], ["The stars move a tiny bit every year.", "Even the stars don't sit still!"], ["Libraries are just treasure caves for words.", "I like that a lot."]],
+      traveler: [["I slept under a waterfall last week.", "Wasn't it loud?!"], ["The desert sands sing at night.", "Singing sand? I need to hear that!"], ["I've worn out three pairs of boots this year.", "That's a lot of walking!"], ["The best food I ever had was in a tiny mountain hut.", "What was it?"]],
+      gardener: [["Talk to your plants. They grow faster.", "Hi, plants! Grow big!"], ["My sunflowers follow me around.", "They're your biggest fans!"], ["A snail ate all my lettuce.", "One snail? A very hungry snail."], ["I'm growing a pumpkin for the fair.", "Go big or go home!"]],
+      "mail carrier": [["I've got a package that keeps ticking.", "Maybe don't shake it."], ["The goose on the hill attacks me daily.", "That goose is a menace."], ["I know every shortcut in the valley.", "Teach me the snack shortcut!"], ["Someone sent a letter to the moon.", "Did it get delivered?"]],
+      kid: [["How do you get so strong?", "Eat your veggies and practice every day!"], ["I saw a bug with a hundred legs!", "Did you count them all?"], ["Can you lift me up? Pleeease?", "Up you go! Whee!"], ["I'm not tired. *yawns*", "Sure you're not!"]]
+    };
+    Object.keys(RT).forEach(k => { if (ROLE_TALK[k]) add(ROLE_TALK[k], RT[k]); });
+    const LT = {
+      baby: [["Did you sleep well, little one?", "Yes! I dreamed about clouds!"], ["What's that you're holding?", "A rock! It's my best friend now."], ["Have you seen a butterfly yet?", "Yes! It landed on my nose!"], ["Do you know how to count?", "One, two… lots!"], ["What's your favorite sound?", "Rain on leaves. And snack wrappers."], ["Is everything big to you?", "Everything is GIANT. It's great."]],
+      kid: [["What's your favorite game?", "Monster tag! I'm always the monster."], ["Did you learn anything new today?", "Rocks don't float. I tested it. A lot."], ["Do you have a best friend?", "You, right now! And my {weapon}."], ["What's the bravest thing you've done?", "I went into the dark shed. Alone. For one second."], ["Do you like school?", "I like recess. That's part of school."], ["How tall are you now?", "Taller than yesterday! I measured!"]],
+      teen: [["Got a favorite song right now?", "Something loud. With drums."], ["Who do you look up to?", "The old warriors. Don't tell them I said that."], ["You seem older than last time.", "I feel older. Mostly in the knees."], ["Ever think about leaving to explore?", "All the time. But this place needs me."], ["What's bugging you lately?", "Everyone expects me to know what I'm doing."], ["Learned any new moves?", "A spin attack. Still dizzy, though."]],
+      adult: [["You ever think about retiring?", "Someday. When the monsters retire first."], ["Do you have a favorite battle?", "The one where nobody got hurt. Those are the best."], ["How's your back holding up?", "It creaks, but it carries."], ["You teaching any young ones?", "When they visit. They ask good questions."], ["What keeps you going?", "This place. These people. Good bread."], ["Still play the {ins}?", "Every evening. It clears my head."]],
+      elder: [["Do you remember your first day?", "Like it was yesterday. I was tiny and the world was huge."], ["Any regrets?", "Only that I didn't nap more when I was young."], ["You still have that fire in you!", "Smaller fire. Warmer, though."], ["What would you tell your younger self?", "Slow down, and eat the cake."], ["Your stories are legendary!", "Half of them are even true."], ["Do your old wounds ache?", "Only when it rains. Or when I remember."]]
+    };
+    Object.keys(LT).forEach(k => { if (LIFE_TALK[k]) add(LIFE_TALK[k], LT[k]); });
+    add(COMPLIMENTS, ["You stand like a real knight.", "Your campfire smells amazing.", "This is the coziest camp in the valley.", "You always seem so calm."]);
+    add(FORTUNES, ["You will meet a friend who loves the same snack as you.", "A small kindness today comes back to you tomorrow.", "Beware of geese. That's it. Just geese.", "Your next adventure starts with a wrong turn.", "Something you lost will find its way home."]);
+
+    /* ---------- new conversation styles ---------- */
+    /* Would you rather: [question, option A, option B, reason for A, reason for B] */
+    const WYR = [
+      ["Would you rather fight one horse-sized goblin or ten goblin-sized horses?", "one big goblin", "ten tiny horses", "One target. Easier to keep an eye on.", "Tiny horses! I'd just pet them all."],
+      ["Would you rather be able to fly or breathe underwater?", "fly", "breathe underwater", "Imagine seeing the whole valley from above!", "Think of all the sunken treasure!"],
+      ["Would you rather have endless snacks or endless naps?", "snacks", "naps", "Snacks fuel adventures. Easy choice.", "A rested hero is an unbeatable hero."],
+      ["Would you rather talk to animals or speak every language?", "talk to animals", "every language", "I have SO many questions for owls.", "I could make friends everywhere I go!"],
+      ["Would you rather live in a castle or a treehouse?", "a castle", "a treehouse", "Big walls. Bigger kitchen.", "Leaves for walls, birds for neighbors. Perfect."],
+      ["Would you rather never be cold or never be hot?", "never cold", "never hot", "Snow days without shivering? Yes, please.", "Summer without sweating in armor? Dream come true."],
+      ["Would you rather have a pet dragon or a pet griffin?", "a dragon", "a griffin", "A dragon keeps the campfire going. Free heat!", "A griffin can carry me home when I'm tired."],
+      ["Would you rather be super strong or super fast?", "strong", "fast", "Strong enough to lift the whole village cart!", "Fast enough to dodge every hit!"],
+      ["Would you rather eat only cake or only soup forever?", "cake", "soup", "Cake for breakfast, lunch and dinner. Obviously.", "Soup is warm, and you can put anything in it."],
+      ["Would you rather explore the deep sea or the night sky?", "the deep sea", "the night sky", "Glowing fish and lost ships? Count me in.", "Stars up close? I'd never come back down."],
+      ["Would you rather have a magic sword or a magic shield?", "a sword", "a shield", "A sword that never dulls? Yes!", "Protecting people matters more than winning."],
+      ["Would you rather know every song or every story?", "every song", "every story", "I'd never run out of music for the campfire.", "Every story means every lesson, too."]
+    ];
+    ACTS.wyr = { w: 2.2, verb: 'played Would You Rather', run: (v, x) => { const q = pick(WYR), a = Math.random() < .5; return [x.V(q[0], 'think', { lp: 'think' }), x.W(`Hmm… ${a ? q[1] : q[2]}! ${a ? q[3] : q[4]}`, 'talk'), x.V(pick(["Ha! I'd pick the same!", "Really? I'd go the other way!", "Bold choice. I respect it.", "That's a very {me} answer."]), 'laugh', { lp: 'laugh' })]; } };
+
+    /* Favorites: the visitor asks, the Warrior answers, then the visitor shares their own (same topic) */
+    const FAVS = [
+      ["What's your favorite food?", ["Hearty stew. With extra bread for dipping.", "Victory cake. It tastes like winning.", "Grilled fish by the river."], ["Mine's honey cakes!", "I could eat fried mushrooms every day.", "Warm apple pie, every time."]],
+      ["What's your favorite time of day?", ["Sunrise. Everything feels new.", "Sunset. Golden light on everything.", "Nighttime, when the stars come out."], ["I love early mornings too.", "Mine's lunchtime. For obvious reasons.", "Twilight. Everything's so quiet."]],
+      ["What's your favorite weather?", ["A soft rain. Perfect for naps.", "Snowy days! Snowball fights!", "Sunny and breezy. Training weather."], ["I love a good thunderstorm. From inside.", "Foggy mornings for me.", "Crisp autumn days are the best."]],
+      ["What's your favorite animal?", ["Owls. They're wise AND fluffy.", "Dragons. From a safe distance.", "Wolves. Loyal to the pack."], ["Mine's the hedgehog. Tiny but spiky!", "Horses. They're so brave.", "Cats. They're secretly in charge."]],
+      ["What's your favorite sound?", ["A crackling campfire.", "Rain on a tent roof.", "My {ins} when I hit the right note."], ["Birds in the morning.", "A kettle starting to whistle.", "Wind in tall grass."]],
+      ["What's your favorite color?", ["Gold. Like treasure.", "Blue. Like the sky before a big adventure.", "Green. Like the forest."], ["Mine's red. Like apples!", "Purple. Very mysterious.", "Orange. Like the sunset."]],
+      ["What's your favorite game?", ["Anything with a sword. Or a ball.", "Hide and seek. I'm a great hider.", "Riddles! I love a good puzzle."], ["I love cards.", "Tag! I'm too fast to catch.", "Stone skipping. My record is nine."]]
+    ];
+    ACTS.favs = { w: 2, verb: 'talked about favorite things', run: (v, x) => { const f = pick(FAVS); return [x.V(f[0], 'talk', { lp: 'think' }), x.W(pick(f[1]), 'talk'), x.V(pick(f[2]), 'cheer')]; } };
+
+    /* A problem and a matching fix */
+    const PROBLEMS = [
+      ["I can't sleep at night lately.", "Try a warm drink and counting sheep. Or goblins.", "Goblins? …That might actually work."],
+      ["My cart wheel keeps squeaking.", "A little oil on the axle should fix it!", "Oh! Why didn't I think of that?"],
+      ["I'm nervous about the village fair.", "Practice once more tonight, then trust yourself.", "You're right. I've got this."],
+      ["Something keeps eating my garden.", "Put up a little fence and some shiny things. Critters hate shiny.", "I'll try it tomorrow!"],
+      ["I got in a fight with my best friend.", "Bring them a snack and say sorry first. Works every time.", "A snack apology… that's genius."],
+      ["My dog ran off into the woods.", "Call his name and shake his treat bag. Dogs always come back for treats.", "Good idea. He loves those treats."],
+      ["I forgot my mother's birthday.", "Pick some wildflowers on the way home. Late flowers are still flowers.", "Thanks. She does love wildflowers."],
+      ["I keep losing at arm wrestling.", "Plant your elbow and use your shoulder, not just your arm.", "Shoulder! Got it. Rematch time!"],
+      ["My roof leaks when it rains.", "Patch it with pine pitch and a bit of moss.", "I'll get it done before the next storm."],
+      ["I'm too scared to cross the old bridge.", "Look at the other side, not down. I'll walk with you if you want.", "You'd do that? Thank you."],
+      ["My bread never rises.", "Keep the dough somewhere warm, like near the fire.", "So that's the trick!"]
+    ];
+    ACTS.problem = { w: 1.8, verb: 'helped solve a problem', run: (v, x) => { const p = pick(PROBLEMS); return [x.V(p[0], 'sad', { lp: 'listen' }), x.W(p[1], 'point'), x.V(p[2], 'cheer', { lp: 'cheer' })]; } };
+
+    /* A brag contest: visitor brags, Warrior tops it (or doesn't), visitor reacts to THAT */
+    const BRAGS = [
+      ["I once carried three buckets of water at once!", "I carried a whole barrel. Uphill.", "A barrel?! Fine, you win."],
+      ["I can hold my breath for a whole minute!", "I held mine through an entire ghost story.", "That's more about bravery, but okay, impressive."],
+      ["I ate twelve pancakes this morning!", "I ate thirteen. Then a fourteenth for luck.", "Fourteen?! Where does it all go?"],
+      ["I climbed the tallest tree in the forest!", "I sat on top of it and took a nap.", "A nap?! On TOP?!"],
+      ["I stayed awake for a whole night!", "I stayed awake through a thunderstorm AND a goblin raid.", "Okay, that's a better night than mine."],
+      ["I caught a fish with my bare hands!", "I caught a fish with my bare hands while it was jumping.", "Show-off. …Teach me?"],
+      ["I won the village sack race!", "I won it backwards.", "You did NOT. …Did you?"]
+    ];
+    ACTS.brag = { w: 1.3, verb: 'had a friendly brag contest', run: (v, x) => { const b = pick(BRAGS); return [x.V(b[0], 'pose', { lp: 'look' }), x.W(b[1], 'pose'), x.V(b[2], 'laugh', { lp: 'laugh' })]; } };
+
+    /* Tongue twisters: the Warrior tries and the reply matches whether they nailed it */
+    const TWISTERS = [["Six sly slimes slid slowly sideways.", "Shix shly shlimes… shlid… *bites tongue* OW."], ["Brave Brenda broke big black boulders.", "Brave Brenda bloke… blig… black… bouldy? Ugh."], ["Goblins grab gleaming golden goblets.", "Goblins glab… gleaming… gobble… gobbets? Whatever."], ["Fresh fried fish, fish fresh fried.", "Fresh fried fish, fish fesh… fry… fiss… I give up."], ["Knights knit neat knots nightly.", "Nights knit… knot… neat nits… my tongue is in a knot."]];
+    ACTS.twister = { w: 1.2, verb: 'tried tongue twisters', run: (v, x) => { const tw = pick(TWISTERS), t = tw[0], ok = Math.random() < .4; return [x.V(`Say this five times fast: "${t}"`, 'talk', { lp: 'think' }), x.W(ok ? `${t} ${t} …Ha! Nailed it!` : tw[1], ok ? 'cheer' : 'laugh'), x.V(ok ? pick(["Whoa! Nobody gets that one!", "Show-off! Perfect!"]) : pick(["HAHA! You almost had it!", "Everybody trips on that one!"]), ok ? 'clap' : 'laugh', { lp: ok ? 'cheer' : 'laugh' })]; } };
+
+    /* Dreams: visitor shares a dream, Warrior reacts to that exact dream */
+    const DREAMS = [
+      ["I dreamed I was a giant cheese wheel rolling downhill.", "Did you roll into a sandwich at the bottom?"],
+      ["I dreamed the river turned to cocoa.", "Please tell me it was the warm kind."],
+      ["I dreamed I could talk to my boots. They complained a lot.", "Boots have a hard life. They're always under pressure."],
+      ["I dreamed you fought a dragon made of clouds.", "Did I win? Or did it just rain on me?"],
+      ["I dreamed all the trees were dancing.", "Were they any good? I bet the oak has moves."],
+      ["I dreamed I forgot how to walk and had to hop everywhere.", "Hopping's faster anyway!"],
+      ["I dreamed the moon came down and asked for directions.", "Where was it going? The sun's house?"]
+    ];
+    ACTS.dream = { w: 1.3, verb: 'shared weird dreams', run: (v, x) => { const d = pick(DREAMS); return [x.V(d[0], 'talk', { lp: 'listen' }), x.W(d[1], 'laugh'), x.V(pick(["Ha! Maybe!", "I'll find out tonight!", "That's what I said!", "Dreams are so strange."]), 'laugh')]; } };
+
+    /* Check-in: the visitor notices how the Warrior is ACTUALLY doing and responds to it */
+    ACTS.checkin = { w: 2.4, verb: 'checked in on each other', run: (v, x) => {
+      const S = x.G.stats, G = x.G;
+      if (G.sick) return [x.V("You look a little green. Feeling okay?", 'talk', { near: true }), x.W("Not really. Achoo! Sorry.", 'sad'), x.V("Get some rest and a Heal, okay? Feel better soon.", 'talk')];
+      if (G.injured) return [x.V("You're limping. What happened?", 'talk', { near: true }), x.W("Took a nasty hit. I'll live.", 'sad'), x.V("Get that healed before you fight again!", 'talk')];
+      if (S.hunger < 30) return [x.V("Was that your stomach growling?", 'look'), x.W("…Maybe. Okay, yes. I'm starving.", 'sad'), x.V("Go eat something! Heroes need fuel.", 'point')];
+      if (S.thirst < 30) return [x.V("Your lips look dry. Drink some water!", 'talk'), x.W("Good idea. I forgot all morning.", 'talk'), x.V("Stay hydrated, hero!", 'wave')];
+      if (S.energy < 25) return [x.V("You look exhausted.", 'talk'), x.W("*yawn* I could sleep standing up.", 'tired'), x.V("Then go to bed early tonight. Promise?", 'talk')];
+      if (S.hygiene < 30) return [x.V("Um… when did you last take a bath?", 'look'), x.W("Define 'last'.", 'think'), x.V("…Please take a bath. For everyone.", 'laugh')];
+      if (S.sadness > 55 || S.happiness < 30) return [x.V("Hey. You seem a little down.", 'talk', { near: true }), x.W("Yeah. It's been a rough few days.", 'sad'), x.V("I'm glad I stopped by, then. You're not alone.", 'hug', { near: true }), x.W("Thanks. That really helps.", 'talk')];
+      if (S.happiness > 80) return [x.V("You look SO happy today!", 'cheer'), x.W("I am! Everything's going great!", 'cheer'), x.V("It's contagious. Now I'm smiling too!", 'laugh')];
+      if (S.strength > 70) return [x.V("Whoa, look at those arms!", 'look'), x.W("Training every day pays off!", 'pose'), x.V("I should start training too.", 'talk')];
+      return [x.V("So how are you, really?", 'talk'), x.W("Pretty good! Can't complain.", 'talk'), x.V("Good. That's what I like to hear.", 'cheer')];
+    } };
+
+    /* Trivia, with the answer confirmed or corrected */
+    const TRIVIA = [
+      ["How many legs does a spider have?", "eight", "six"], ["What do bees make?", "honey", "wax candles"], ["Which way does the sun rise?", "the east", "the west"],
+      ["What's frozen water called?", "ice", "snow"], ["How many days are in a week?", "seven", "eight"], ["What do caterpillars turn into?", "butterflies", "moths… always"],
+      ["What's the biggest animal in the sea?", "the blue whale", "the kraken"], ["How many colors are in a rainbow?", "seven", "five"],
+      ["What do you call a baby frog?", "a tadpole", "a froglet-pup"], ["What gives plants their green color?", "chlorophyll", "green paint"],
+      ["What's the closest star to us?", "the sun", "the north star"], ["How many hearts does an octopus have?", "three", "one"]
+    ];
+    ACTS.trivia = { w: 1.6, verb: 'played trivia', run: (v, x) => { const q = pick(TRIVIA), right = Math.random() < .6; return [x.V("Quiz time! " + q[0], 'talk', { lp: 'think' }), x.W(right ? `Easy! ${q[1][0].toUpperCase() + q[1].slice(1)}!` : `Um… ${q[2]}?`, 'think'), x.V(right ? pick(["Correct! You're smart!", "Yep! Well done!"]) : `Close, but it's ${q[1]}!`, right ? 'clap' : 'laugh', { lp: right ? 'cheer' : 'laugh' })]; } };
+
+    /* Three-line news: the Warrior asks the natural follow-up and gets an answer */
+    const NEWS = [
+      ["A new family moved into the mill house.", "Oh nice! Are they friendly?", "Very! They brought pie to everyone."],
+      ["The bridge to the {place} is finally fixed.", "Really? Who fixed it?", "Some dwarves did it in one afternoon!"],
+      ["The village is having a festival next week.", "What kind of festival?", "Lanterns, music, and a pie contest!"],
+      ["Someone spotted a white stag in the forest.", "A white stag?! What does it mean?", "They say it means good luck for a whole year."],
+      ["The old lighthouse lit up by itself last night.", "By itself? Who's in there?", "Nobody's sure. That's the spooky part."],
+      ["The healer had twins!", "Twins! Boys or girls?", "One of each. Both have very loud lungs."],
+      ["A traveling zoo got stuck in the mud near town.", "Are the animals okay?", "They're fine. The llama's very grumpy, though."]
+    ];
+    ACTS.news = { w: 1.8, verb: 'caught up on the news', run: (v, x) => { const n = pick(NEWS); return [x.V(n[0], 'talk'), x.W(n[1], 'think'), x.V(n[2], 'talk', { lp: 'listen' })]; } };
+
+    Object.assign(ACT_FX, { wyr: { fun: 2 }, favs: { bond: 1 }, problem: { wisdom: .5, happiness: 2 }, brag: { fun: 2 }, twister: { fun: 2 }, dream: { fun: 1 }, checkin: { bond: 2, sadness: -2 }, trivia: { wisdom: .6 }, news: { wisdom: .2 } });
+  })();
+
 
   function buildScript(v) {
     const G = W.G, env = (() => { try { return W.getEnv(G); } catch (e) { return {}; } })();
@@ -528,6 +784,7 @@ try {
   const expo = () => -Math.log(1 - Math.random());
   V.gap = () => { const G = W.G, f = W.VISIT_FREQ.find(x => x.id === ((G && G.settings.visitFreq) || 'sometimes')); return f ? f.gap : 0; };
   V.reschedule = () => { const g = V.gap(); V.nextAt = g ? performance.now() + g * Math.min(3, Math.max(.25, expo())) : 0; };
+  V._script = v => buildScript(v);   /* for testing */
   V.inviteSoon = () => { V.soon = true; V.nextAt = performance.now() + 1500; };
   function homeVisible() { const h = $('v-home'), ov = $('overlay-root'), sh = $('sheet-root'); return h && h.classList.contains('active') && !document.hidden && !(ov && ov.childElementCount) && !(sh && sh.childElementCount); }
   const enemy = () => { const e = W.Enemies && W.Enemies.cur; return e && e.state !== 'leave' && e.state !== 'dead' ? e : null; };

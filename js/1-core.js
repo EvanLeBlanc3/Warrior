@@ -3327,7 +3327,7 @@ W.Game = {
     }[id] || {};
     Object.keys(extra).forEach(k => { base[k] = (base[k] || 0) + extra[k]; });
     const out = this.applyFx(base, 1, false);
-    const coins = Math.round(ratio * 4 + (perfect ? 2 : 0)); if (coins) { G.coins += coins; out.push({ k: 'coins', v: coins }); }
+    const coins = Math.round(1 + ratio * 8 + (won ? 1 : 0) + (perfect ? 3 : 0));   /* v6.2: games pay about twice as much */ if (coins) { G.coins += coins; out.push({ k: 'coins', v: coins }); }
     if (id === 'run') this.shiftPers({ vigor: ratio * 1.2 }); if (id === 'draw') this.shiftPers({ bravery: ratio * 1.5, temper: ratio * .5 }); if (id === 'match' || id === 'cups') this.shiftPers({ curiosity: ratio });
     const nm = (W.MG.GAMES[id] || {}).name || id;
     this.log('care', `${G.name} played ${nm}: ${score}/${max}${newBest && prev ? ' (new best!)' : ''}.`);

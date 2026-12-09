@@ -114,16 +114,38 @@ try {
     const now = performance.now(); if (!force && now - M.lastSayAt < 9000) return;
     M.lastSayAt = now; if (W.UI && W.UI.say) W.UI.say(line(k), 3200);
   }
+  /* v6.2: a much bigger songbook of things to say while jamming */
+  const MORE = {
+    start: ["🎵 Okay, okay, I'm ready. Hit me with a key!", "🎶 Tuning… tuning… perfect. Probably.", "🎵 Welcome to the {name} show!", "🎶 Let's make something nobody's ever heard before.", "🎵 My {ins} has been waiting all day for this!", "🎶 Quiet, everyone. Genius at work."],
+    hot: ["🔥 The crowd goes WILD!", "⚡ My {ins} is smoking!", "🔥 Somebody call the bards, they're out of a job!", "⚡ Faster! FASTER!", "🔥 Can't stop, won't stop!", "🔥 This is my favorite part!"],
+    minor: ["🌙 This sounds like a moonlit night.", "🎻 Makes me miss someone I've never met.", "🌧️ Sad songs are still good songs.", "🎶 Spooky… I love it.", "🕯️ This one's for the quiet nights."],
+    major: ["☀️ Ooh, a happy key! Bouncy!", "🌻 This sounds like a sunny morning!", "🎉 Party key! Everybody dance!", "☀️ Bright and cheerful, like me!"],
+    general: ["🎶 This one's going on my album.", "🎵 I think the birds are joining in.", "🎶 Feel that rhythm!", "🎵 Wait, play that bit again!", "🎶 Did that sound good? It sounded good.", "🎵 We should start a band. Name ideas?", "🎶 The monsters are going to love this. Maybe they'll leave us alone.", "🎵 Hum along if you know it!", "🎶 Music makes everything better.", "🎵 I'm basically a legend now.", "🎶 Somewhere a bard is crying with jealousy.", "🎵 Ooh, that note gave me goosebumps!"],
+    calm: ["🎶 Nice and slow. I like it.", "🎵 Peaceful… like a lazy river.", "🎶 This is a good song to nap to. Not that I'm napping."],
+    tired: ["😴 Every note sounds like a lullaby right now…", "🥱 My fingers are falling asleep before me.", "😴 After this song… bed."],
+    hungry: ["🍰 This song is about cake. Every song is about cake right now.", "🍖 Playing on an empty stomach is hard!"],
+    thirsty: ["💧 Bard rule number one: stay hydrated.", "🥤 Can I get a drink between songs?"],
+    idle: ["🎵 The stage is yours!", "🎶 Don't be shy, any key works!", "🎵 *practices a scale while waiting*", "🎶 Ready for the next verse?"],
+    drum: ["🥁 BOOM-tss! BOOM-tss!", "🥁 Feel that beat in your chest!", "🥁 Drummers keep the whole band together, you know.", "🥁 Crash cymbal! My favorite!"],
+    switch: ["🎶 New key! Fresh sound!", "🎵 Ooh, changing it up!", "🎶 Key change! Dramatic!", "🎵 Now we're somewhere new."]
+  };
+  Object.keys(MORE).forEach(k => { LINES[k] = (LINES[k] || []).concat(MORE[k]); });
+  let lastKey = null, lastKeyMinor = null;
   function chatter() {
     const G = W.G, S = (G && G.stats) || {};
     if (M.hits.length >= 10 && !M.said.hot) { M.said.hot = true; return say('hot', true); }
     if (M.key.minor && !M.said.minor && M.notes > 4) { M.said.minor = true; return say('minor'); }
-    if (M.notes % 30 !== 0 || Math.random() < .4) return;
+    if (!M.key.minor && !M.said.major && M.notes > 6 && M.key.name !== 'C') { M.said.major = true; return say('major'); }
+    if (lastKey && lastKey !== M.key.name && M.notes > 10 && Math.random() < .35) { lastKey = M.key.name; return say(lastKeyMinor === M.key.minor ? 'switch' : (M.key.minor ? 'minor' : 'major')); }
+    lastKey = M.key.name; lastKeyMinor = M.key.minor;
+    if (M.notes % 24 !== 0 || Math.random() < .3) return;
     if (S.energy < 22) return say('tired');
     if (S.hunger < 25) return say('hungry');
     if (S.thirst < 25) return say('thirsty');
-    say(M.hits.length >= 10 ? 'hot' : 'general');
+    if (M.ins === 'drum' && Math.random() < .5) return say('drum');
+    say(M.hits.length >= 10 ? 'hot' : M.hits.length <= 3 ? (Math.random() < .5 ? 'calm' : 'general') : 'general');
   }
+
 
   /* the pose, worked out fresh every frame on top of whatever mood face the Warrior has right now */
   function jamPose(now, base) {
